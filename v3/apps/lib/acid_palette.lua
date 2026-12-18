@@ -21,3 +21,11 @@ function AcidPalette.hue(step, steps)
   end
   return (r << 16) | (g << 8) | b
 end
+
+-- A colour dimmed (or brightened) to `percent` of itself, per channel.
+function AcidPalette.scaled(color, percent)
+  local r = (color >> 16 & 255) * percent // 100
+  local g = (color >> 8 & 255) * percent // 100
+  local b = (color & 255) * percent // 100
+  return (r << 16) | (g << 8) | b
+end

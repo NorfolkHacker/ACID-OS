@@ -147,12 +147,6 @@ function AcidBlaster:reset_game()
   self.was_focused = false
 end
 
-function AcidBlaster:trigger_sfx(voice, notes, arp_count, arp_rate_ms, volume, ticks)
-  acid_play_note(voice, notes[1], volume)
-  acid_trigger_arp(voice, notes[1], notes[2], notes[3], notes[4], arp_count, arp_rate_ms)
-  self.sfx[#self.sfx + 1] = { voice = voice, ticks = ticks }
-end
-
 -- A fresh sky per round. Anything inside the target's outer ring is
 -- skipped rather than drawn-then-covered, since draw_target paints over
 -- that circle every frame anyway.
@@ -168,26 +162,6 @@ function AcidBlaster:build_stars()
     end
   end
   return stars
-end
-
--- Safe to call before the first reset_game, when self.sfx is still nil.
-function AcidBlaster:stop_all_sfx()
-  if not self.sfx then return end
-  for _, s in ipairs(self.sfx) do acid_stop_note(s.voice) end
-  self.sfx = {}
-end
-
-function AcidBlaster:tick_sfx()
-  local i = #self.sfx - 1
-  while i >= 0 do
-    local s = self.sfx[i + 1]
-    s.ticks = s.ticks - 1
-    if s.ticks <= 0 then
-      acid_stop_note(s.voice)
-      table.remove(self.sfx, i + 1)
-    end
-    i = i - 1
-  end
 end
 
 function AcidBlaster:spawn_interval()

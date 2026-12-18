@@ -103,18 +103,9 @@ function DesktopApp:apply_font()
   return true
 end
 
--- Parses the leading integer, 0 if there isn't one.
-local function to_i(s)
-  return tonumber(s:match("^%s*([-+]?%d+)")) or 0
-end
+local to_i = AcidText.to_i
 
--- Splits on "\n"; drops trailing empty strings.
-local function split_lines(text)
-  local lines = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-  while #lines > 0 and lines[#lines] == "" do lines[#lines] = nil end
-  return lines
-end
+local split_lines = AcidText.split_lines
 
 -- Builds the launcher list before start's first redraw. mode starts as
 -- "windows", or on_touch would swallow taskbar taps.
@@ -363,7 +354,7 @@ end
 
 function DesktopApp:register_launchable_unsafe(toml_path)
   local stem = toml_path:sub(1, #toml_path - #".app.toml")
-  local fields = self:parse_manifest(toml_path)
+  local fields = AcidText.read_manifest(toml_path)
   if not fields then return end
   -- Spec §15.4: `runtime = wasm` means the app is <stem>.wasm.
   local script_path = stem .. (fields["runtime"] == "wasm" and ".wasm" or ".lua")
@@ -395,34 +386,7 @@ function DesktopApp:menu_indices()
   return indices
 end
 
--- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
--- backtracks quadratically on a long run of inner spaces, and this text
--- may come from a cart.
-local function trim(s)
-  local a = s:find("%S")
-  if not a then return "" end
-  local b = #s
-  while s:find("^%s", b) do b = b - 1 end
-  return s:sub(a, b)
-end
 
-function DesktopApp:parse_manifest(path)
-  local text = acid_fs_read(path)
-  if not text then return nil end
-  local fields = {}
-  for _, line in ipairs(split_lines(text)) do
-    line = trim(line)
-    if line ~= "" and line:sub(1, 1) ~= "#" then
-      local eq = line:find("=", 1, true)
-      if eq then
-        local key = trim(line:sub(1, eq - 1))
-        local value = trim(line:sub(eq + 1))
-        fields[key] = value
-      end
-    end
-  end
-  return fields
-end
 
 function DesktopApp:in_menu_slot(x)
   return x < self.MENU_SLOT_X + self.BUTTON_W

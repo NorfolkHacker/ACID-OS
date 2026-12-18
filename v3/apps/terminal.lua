@@ -1,13 +1,7 @@
 -- Terminal -- a tiny shell over the sandboxed fsroot (help, clear, pwd,
 -- cd, ls, cat, echo, run <app>, play <file>).
 
--- Splits on "\n", dropping trailing empty strings.
-local function split_lines(text)
-  local lines = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-  while #lines > 0 and lines[#lines] == "" do lines[#lines] = nil end
-  return lines
-end
+local split_lines = AcidText.split_lines
 
 -- Splits awk-style: runs of whitespace separate words.
 local function split_words(text)
@@ -22,13 +16,7 @@ local function split_path(path)
   return parts
 end
 
-local function strip(s)
-  local a = s:find("%S")
-  if not a then return "" end
-  local b = #s
-  while s:find("^%s", b) do b = b - 1 end
-  return s:sub(a, b)
-end
+local strip = AcidText.trim
 
 local CW, CH = acid_font_size()
 

@@ -11,25 +11,11 @@
 -- functions are copied onto the class, the constants stay here.
 EditorCmd = {}
 
--- Parses the leading integer, 0 if there isn't one.
-local function to_i(s)
-  return tonumber(s:match("^%s*([-+]?%d+)")) or 0
-end
+local to_i = AcidText.to_i
 
-local function strip(s)
-  local a = s:find("%S")
-  if not a then return "" end
-  local b = #s
-  while s:find("^%s", b) do b = b - 1 end
-  return s:sub(a, b)
-end
+local strip = AcidText.trim
 
-local function split_lines(text)
-  local lines = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-  while #lines > 0 and lines[#lines] == "" do lines[#lines] = nil end
-  return lines
-end
+local split_lines = AcidText.split_lines
 
 -- Three fixed rows, not a paging list: at 65 columns everything fits
 -- with room to spare, and a fixed strip means a command never moves,

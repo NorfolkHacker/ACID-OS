@@ -12,14 +12,7 @@ AboutApp.ABOUT_FILE = "v3/fsroot/Help/about.txt"
 AboutApp.TEXT_COLOR = 0xD4E6DB -- THEME_TEXT
 AboutApp.BG_COLOR = 0x050607   -- THEME_BG
 
--- Splits on "\n": empty fields between newlines are kept,
--- trailing empty fields are dropped.
-local function split_lines(text)
-  local lines = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-  while #lines > 0 and lines[#lines] == "" do lines[#lines] = nil end
-  return lines
-end
+local split_lines = AcidText.split_lines
 
 -- Everything derived from the window size lives here, so a resize can
 -- redo it: the columns a line is cut to and the height rows must fit.

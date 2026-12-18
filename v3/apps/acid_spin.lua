@@ -95,12 +95,8 @@ function AcidSpin:on_resize(w, h)
   self:redraw()
 end
 
-local function scaled(color, percent)
-  local r = (color >> 16 & 255) * percent // 100
-  local g = (color >> 8 & 255) * percent // 100
-  local b = (color & 255) * percent // 100
-  return (r << 16) | (g << 8) | b
-end
+local scaled = AcidPalette.scaled
+
 
 function AcidSpin:next_shape(d)
   self.shape = (self.shape - 1 + d) % #self.meshes + 1

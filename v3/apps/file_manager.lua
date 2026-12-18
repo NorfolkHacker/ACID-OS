@@ -41,33 +41,15 @@ FileManagerApp.TRACKER_PATH = "v3/apps/tracker.lua"
 FileManagerApp.TRACKER_W = 480                -- tracker.app.toml's size
 FileManagerApp.TRACKER_H = 320
 
--- Splits on "\n"; drops trailing empty strings.
-local function split_lines(text)
-  local lines = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-  while #lines > 0 and lines[#lines] == "" do lines[#lines] = nil end
-  return lines
-end
+local split_lines = AcidText.split_lines
 
--- Parses the leading integer, 0 if there isn't one.
-local function to_i(s)
-  return tonumber(s:match("^%s*([-+]?%d+)")) or 0
-end
+local to_i = AcidText.to_i
 
 local function ends_with(s, suffix)
   return #s >= #suffix and s:sub(-#suffix) == suffix
 end
 
--- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
--- backtracks quadratically on a long run of inner spaces, and this text
--- may come from a cart.
-local function trim(s)
-  local a = s:find("%S")
-  if not a then return "" end
-  local b = #s
-  while s:find("^%s", b) do b = b - 1 end
-  return s:sub(a, b)
-end
+local trim = AcidText.trim
 
 -- A manifest value as the kernel reads it: trimmed, one pair of surrounding
 -- quotes stripped (either kind), trimmed again.
@@ -163,7 +145,7 @@ function FileManagerApp:scan_view()
   local found = {}
   for _, name in ipairs(acid_fs_list(self.APPS_DIR) or {}) do
     if ends_with(name, ".app.toml") then
-      local f = self:read_manifest(self.APPS_DIR .. "/" .. name)
+      local f = AcidText.read_manifest(self.APPS_DIR .. "/" .. name)
       local category = f and f.category and unquote(f.category):lower() == "game" and "game" or "app"
       if f and f.name and category == want then
         found[#found + 1] = { name = name, label = f.name, desc = f.desc or "", launch = true, dir = false, size = 0 }
@@ -422,35 +404,14 @@ function FileManagerApp:activate_selected()
   end
 end
 
--- Clicking an app's manifest launches it directly -- games/Piano/etc
--- opt out of desktop's Menu dropdown (`menu = false` in their
--- .app.toml), so this is how you reach them. Uses the same plain
--- "key = value" manifest format desktop's own parser reads; duplicated
--- rather than shared since desktop also needs the `menu` flag and
--- registers into the launcher list, while this only needs enough to
--- spawn once.
--- A manifest's "key = value" fields, or nil if it can't be read.
-function FileManagerApp:read_manifest(path)
-  local text = acid_fs_read(path)
-  if not text then return nil end
-  local fields = {}
-  for _, line in ipairs(split_lines(text)) do
-    line = trim(line)
-    if line ~= "" and line:sub(1, 1) ~= "#" then
-      local eq = line:find("=", 1, true)
-      if eq then fields[trim(line:sub(1, eq - 1))] = trim(line:sub(eq + 1)) end
-    end
-  end
-  return fields
-end
-
+-- Launches an app from its manifest: how `menu = false` apps are reached.
 function FileManagerApp:launch_manifest(name, dir)
   dir = dir or self.dir
   local path = dir .. "/" .. name
   -- This pcall covers the read and the parse, and also the spawn's
   -- integer conversion, which can raise on a digit run beyond i32.
   pcall(function()
-    local fields = self:read_manifest(path)
+    local fields = AcidText.read_manifest(path)
     if not fields then error("unreadable") end
     if not (fields["w"] and fields["h"]) then return end
     -- Spec §15.4: `runtime = wasm` means the app is <stem>.wasm.

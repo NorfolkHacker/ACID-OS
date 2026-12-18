@@ -129,14 +129,15 @@ Instead of `require`, Acid OS loads files for you before your script runs, in
 exactly this order:
 
 1. `v3/apps/lib/acid_keys.lua`: `AcidKeys` key codes
-2. `v3/apps/lib/acid_palette.lua`: `AcidPalette.hue`
-3. `v3/apps/lib/acid_waveform.lua`: `AcidWaveform` constants
-4. `v3/apps/lib/acid_app.lua`: `AcidApp`
-5. `v3/apps/lib/acid_game.lua`: `AcidGame`
-6. everything in your manifest's `libs`, left to right
-7. your own `<name>.lua`
+2. `v3/apps/lib/acid_palette.lua`: `AcidPalette` colours
+3. `v3/apps/lib/acid_text.lua`: `AcidText` string helpers
+4. `v3/apps/lib/acid_waveform.lua`: `AcidWaveform` constants
+5. `v3/apps/lib/acid_app.lua`: `AcidApp`
+6. `v3/apps/lib/acid_game.lua`: `AcidGame`
+7. everything in your manifest's `libs`, left to right
+8. your own `<name>.lua`
 
-**The first five are always there.** You never need to list them in `libs`. If
+**The first six are always there.** You never need to list them in `libs`. If
 you do, no harm is done; they run a second time. `libs` is for *extra*
 modules:
 

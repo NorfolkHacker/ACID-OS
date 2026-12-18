@@ -20,12 +20,7 @@ mixin(EditorApp, EditorLayout)
 mixin(EditorApp, EditorCmd)
 mixin(EditorApp, EditorTouch)
 
-local function split_lines(text)
-  local lines = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-  while #lines > 0 and lines[#lines] == "" do lines[#lines] = nil end
-  return lines
-end
+local split_lines = AcidText.split_lines
 
 EditorApp.DEFAULT_FILE = "v3/fsroot/Home/notes.txt"
 

@@ -252,18 +252,9 @@ local function parse_order(f)
   return order, loop
 end
 
--- Text acid_song_parse accepted -> a song, or nil and why.
--- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
--- backtracks quadratically on a long run of inner spaces, and this text
--- may come from a cart.
-local function trim(s)
-  local a = s:find("%S")
-  if not a then return "" end
-  local b = #s
-  while s:find("^%s", b) do b = b - 1 end
-  return s:sub(a, b)
-end
+local trim = AcidText.trim
 
+-- Text acid_song_parse accepted -> a song, or nil and why.
 function TrkSong.parse(text)
   local lines = {}
   for line in (text .. "\n"):gmatch("(.-)\r?\n") do lines[#lines + 1] = line end

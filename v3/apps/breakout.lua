@@ -92,32 +92,6 @@ function Breakout:reset_game()
   self.was_focused = false
 end
 
-function Breakout:trigger_sfx(voice, notes, count, rate_ms, volume, ticks)
-  acid_play_note(voice, notes[1], volume)
-  acid_trigger_arp(voice, notes[1], notes[2], notes[3], notes[4], count, rate_ms)
-  self.sfx[#self.sfx + 1] = { voice = voice, ticks = ticks }
-end
-
--- Safe to call before the first reset_game, when self.sfx is still nil.
-function Breakout:stop_all_sfx()
-  if not self.sfx then return end
-  for _, s in ipairs(self.sfx) do acid_stop_note(s.voice) end
-  self.sfx = {}
-end
-
-function Breakout:tick_sfx()
-  local i = #self.sfx - 1
-  while i >= 0 do
-    local s = self.sfx[i + 1]
-    s.ticks = s.ticks - 1
-    if s.ticks <= 0 then
-      acid_stop_note(s.voice)
-      table.remove(self.sfx, i + 1)
-    end
-    i = i - 1
-  end
-end
-
 function Breakout:on_touch(x, y, pressed)
   -- The router repeats TOUCH every tick while held. Restarting at game
   -- over needs a press that began after it, so a press already held when

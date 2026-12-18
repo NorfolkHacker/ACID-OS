@@ -53,12 +53,8 @@ local function hit(a, b)
   return dx * dx + dy * dy <= r * r
 end
 
-local function scaled(color, percent)
-  local r = (color >> 16 & 255) * percent // 100
-  local g = (color >> 8 & 255) * percent // 100
-  local b = (color & 255) * percent // 100
-  return (r << 16) | (g << 8) | b
-end
+local scaled = AcidPalette.scaled
+
 
 function AcidStorm:on_create()
   acid_configure_filter(200, 3, S.FILTER_MODE_LP)
@@ -459,41 +455,6 @@ function AcidStorm:on_tick()
   if focused then self:redraw() end
 end
 
--- ---- sound ----
-
-function AcidStorm:play_sfx(name)
-  local s = S.SFX[name]
-  -- One gate per voice: a retrigger replaces the earlier one, so its
-  -- note-off can't cut the new note short.
-  for i = #self.sfx, 1, -1 do
-    if self.sfx[i].voice == s.voice then table.remove(self.sfx, i) end
-  end
-  acid_play_note(s.voice, s.notes[1], s.volume)
-  acid_trigger_arp(s.voice, s.notes[1], s.notes[2], s.notes[3], s.notes[4], s.count, s.rate)
-  self.sfx[#self.sfx + 1] = { voice = s.voice, ticks = s.ticks }
-end
-
-function AcidStorm:tick_sfx()
-  for i = #self.sfx, 1, -1 do
-    local s = self.sfx[i]
-    s.ticks = s.ticks - 1
-    if s.ticks <= 0 then
-      acid_stop_note(s.voice)
-      table.remove(self.sfx, i)
-    end
-  end
-end
-
-function AcidStorm:stop_all_sfx()
-  if not self.sfx then return end
-  for _, s in ipairs(self.sfx) do acid_stop_note(s.voice) end
-  self.sfx = {}
-end
-
-function AcidStorm:on_destroy()
-  self:stop_all_sfx()
-end
-
 -- ---- drawing ----
 
 -- Coarse plasma: three sine waves summed per cell, onto the hue wheel.
@@ -516,20 +477,8 @@ function AcidStorm:draw_plasma(percent)
   end
 end
 
-function AcidStorm:text(s, x, y, color)
-  acid_draw_text(s, x, y, color, S.BG_COLOR)
-end
+local box = AcidGame.box
 
-function AcidStorm:centred(s, y, color)
-  self:text(s, (self.w - #s * self.cw) // 2, y, color)
-end
-
-local function box(x, y, w, h, c)
-  acid_fill_rect(x, y, w, 1, c)
-  acid_fill_rect(x, y + h - 1, w, 1, c)
-  acid_fill_rect(x, y, 1, h, c)
-  acid_fill_rect(x + w - 1, y, 1, h, c)
-end
 
 function AcidStorm:draw_hud()
   self:text(string.format("SCORE %06d", self.score), 4, self.hud_y, 0x00FFDC)

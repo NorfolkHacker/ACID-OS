@@ -19,6 +19,15 @@ const GAME_LIBS: [&str; 3] = [
     "v3/apps/lib/acid_waveform.lua",
 ];
 
+const ENV: &str = "v3/tools/game_test_env.lua";
+const ENV_LIBS: [&str; 5] = [
+    "v3/apps/lib/acid_palette.lua",
+    "v3/apps/lib/acid_text.lua",
+    "v3/apps/lib/acid_app.lua",
+    "v3/apps/lib/acid_game.lua",
+    "v3/tools/test_app_start.lua",
+];
+
 fn run_suite(files: &[&str], assertions: usize) {
     run_suite_with("", files, assertions);
 }
@@ -43,9 +52,19 @@ fn run_suite_with(prelude: &str, files: &[&str], assertions: usize) {
     if !prelude.is_empty() {
         lua.load(prelude).set_name("@prelude").exec().unwrap_or_else(|e| panic!("prelude: {e}"));
     }
-    for f in files {
+    let load = |f: &str| {
         let src = std::fs::read(repo_root().join(f)).unwrap_or_else(|e| panic!("{f}: {e}"));
         lua.load(&src[..]).set_name(format!("@{f}")).exec().unwrap_or_else(|e| panic!("{f}: {e}\nLua output:\n{}", printed()));
+    };
+    for f in files {
+        load(f);
+        // The env is followed by the real core libs, so apps are tested
+        // against the AcidApp and AcidGame they run on.
+        if *f == ENV {
+            for lib in ENV_LIBS {
+                load(lib);
+            }
+        }
     }
     let fails: Table = lua.globals().get("FAILS").unwrap();
     let msgs: Vec<String> = fails.sequence_values::<String>().map(|m| m.unwrap()).collect();
@@ -56,6 +75,11 @@ fn run_suite_with(prelude: &str, files: &[&str], assertions: usize) {
 
 fn with_libs(rest: &[&'static str]) -> Vec<&'static str> {
     GAME_LIBS.iter().copied().chain(rest.iter().copied()).collect()
+}
+
+#[test]
+fn shared_libs() {
+    run_suite(&["v3/tools/game_test_env.lua", "v3/tools/test_shared_libs.lua"], 19);
 }
 
 #[test]

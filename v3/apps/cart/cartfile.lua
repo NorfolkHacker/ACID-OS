@@ -65,28 +65,11 @@ local function includes(list, value)
   return false
 end
 
--- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
--- backtracks quadratically on a long run of inner spaces, and this text
--- may come from a cart.
-local function strip(s)
-  local a = s:find("%S")
-  if not a then return "" end
-  local b = #s
-  while s:find("^%s", b) do b = b - 1 end
-  return s:sub(a, b)
-end
+local strip = AcidText.trim
 
-local function to_i(s)
-  return tonumber(s:match("^%s*([-+]?%d+)")) or 0
-end
+local to_i = AcidText.to_i
 
--- Splits on "\n"; drops trailing empty strings.
-local function split_lines(text)
-  local lines = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-  while #lines > 0 and lines[#lines] == "" do lines[#lines] = nil end
-  return lines
-end
+local split_lines = AcidText.split_lines
 
 -- The 0-based index of the last "/", or nil.
 local function rindex_slash(s)

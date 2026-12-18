@@ -190,64 +190,39 @@ arpeggio keeps repeating, until you stop it.
 So with sound effects, the job is keeping track of what's playing. All of Acid
 OS's games do it the same way.
 
-### The pattern
+### The built-in helpers
 
-Record every sound you start, count it down each tick, and stop it in exactly
-one place.
+`AcidGame` keeps track for you. Start every sound effect with `trigger_sfx`
+and it is stopped after its number of ticks:
 
 ```lua snippet
--- 1. Starting a sound registers it with a tick countdown.
-function MyGame:trigger_sfx(voice, notes, count, rate_ms, volume, ticks)
-  acid_play_note(voice, notes[1], volume)
-  acid_trigger_arp(voice, notes[1], notes[2], notes[3], notes[4], count, rate_ms)
-  self.sfx[#self.sfx + 1] = { voice = voice, ticks = ticks }
-end
-
--- 2. tick_sfx is the ONLY place a note is ever stopped.
-function MyGame:tick_sfx()
-  for i = #self.sfx, 1, -1 do
-    local s = self.sfx[i]
-    s.ticks = s.ticks - 1
-    if s.ticks <= 0 then
-      acid_stop_note(s.voice)
-      table.remove(self.sfx, i)
-    end
-  end
-end
-
--- 3. Called from every tick, unconditionally: never behind `focused()`.
-function MyGame:on_tick()
-  if not self.game_over then self:update_world() end
-  self:tick_sfx()
-  if self:focused() then self:draw() end
-end
+-- voice, the arpeggio's four notes, how many it plays, ms per note, volume, ticks
+self:trigger_sfx(HIT_VOICE, { 55, 48, 41, 1 }, 3, 60, 60, 4)
 ```
 
-When you remove items from a list while looping over it, loop **backwards**, as
-above.
+| Method | What it does |
+|---|---|
+| `trigger_sfx(voice, notes, count, rate_ms, volume, ticks)` | Plays `notes[1]`, starts the arpeggio (none if `count` is 0), and stops the voice after `ticks` ticks. A new sound on the same voice replaces the old one. |
+| `play_sfx(name)` | The same, from your class's `SFX` table: `MyGame.SFX = { hit = { voice = 2, notes = {...}, count = 3, rate = 60, volume = 60, ticks = 4 } }` |
+| `tick_sfx()` | Counts down and stops what's due. **Call it from every `on_tick`.** |
+| `stop_all_sfx()` | Stops everything now |
+| `on_destroy()` | Calls `stop_all_sfx`; if you override it, call `stop_all_sfx` too |
 
-### Rule 1: a reset must stop voices before it clears the bookkeeping
+The rules below keep the sounds from sticking.
+
+### Rule 1: stop sounds before a reset
 
 ```lua snippet
 function MyGame:reset_game()
-  self:stop_all_sfx()        -- first
-  self.sfx = {}
+  self:stop_all_sfx()
   self.score = 0
   -- ...
-end
-
-function MyGame:stop_all_sfx()
-  if not self.sfx then return end   -- safe before the first reset_game
-  for _, s in ipairs(self.sfx) do acid_stop_note(s.voice) end
-  self.sfx = {}
 end
 ```
 
 The player usually taps to restart while the game-over sound is still playing.
-`tick_sfx` is the only thing that ever stops a note. So if you clear `self.sfx`
-without stopping its voices first, **nothing will ever stop them**. The
-arpeggio repeats and the note holds for as long as the app is open. A short
-envelope only makes this rarer, not impossible.
+If your reset replaces `self.sfx` without stopping it first, nothing will ever
+stop those voices: the arpeggio repeats for as long as the app is open.
 
 ### Rule 2: an arpeggio's gate must not outlast one pass
 
@@ -281,18 +256,6 @@ function MyGame:on_tick()
   if self:focused() then self:draw() end
 end
 ```
-
-### Rule 4: `on_destroy` stops everything
-
-```lua snippet
-function MyGame:on_destroy()
-  self:stop_all_sfx()
-end
-```
-
-The kernel releases your voices when your app exits anyway, so this isn't about
-leaks. It's about getting a clean fade instead of an abrupt cut, and about
-keeping good habits while the app is running.
 
 ## 6.5 A minimal game
 
@@ -328,7 +291,6 @@ end
 
 function DodgeApp:reset_game()
   self:stop_all_sfx()
-  self.sfx = {}
   self.player_x = (WINDOW_W - PLAYER_W) // 2
   self.rocks = {}
   self.score = 0
@@ -339,27 +301,8 @@ function DodgeApp:reset_game()
   self.touch_down = false
 end
 
-function DodgeApp:stop_all_sfx()
-  if not self.sfx then return end
-  for _, s in ipairs(self.sfx) do acid_stop_note(s.voice) end
-  self.sfx = {}
-end
-
-function DodgeApp:tick_sfx()
-  for i = #self.sfx, 1, -1 do
-    local s = self.sfx[i]
-    s.ticks = s.ticks - 1
-    if s.ticks <= 0 then
-      acid_stop_note(s.voice)
-      table.remove(self.sfx, i)
-    end
-  end
-end
-
 function DodgeApp:hit_sound()
-  acid_play_note(HIT_VOICE, 55, 60)
-  acid_trigger_arp(HIT_VOICE, 55, 48, 41, 1, HIT_COUNT, HIT_RATE_MS)
-  self.sfx[#self.sfx + 1] = { voice = HIT_VOICE, ticks = HIT_TICKS }
+  self:trigger_sfx(HIT_VOICE, { 55, 48, 41, 1 }, HIT_COUNT, HIT_RATE_MS, 60, HIT_TICKS)
 end
 
 function DodgeApp:on_touch(x, y, pressed)
@@ -405,10 +348,6 @@ function DodgeApp:on_tick()
   if is_focused then self:draw() end
 end
 
-function DodgeApp:on_destroy()
-  self:stop_all_sfx()
-end
-
 function DodgeApp:draw()
   if self.needs_full then
     acid_draw_window_frame(self:window_title())
@@ -432,7 +371,7 @@ DodgeApp:new():start()
 Things to notice:
 
 - `tick_sfx` is never inside the focus check.
-- `reset_game` stops the voices before it clears the list.
+- `reset_game` stops the sounds first.
 - The hit sound's tick count is worked out from its arpeggio.
 - Both touch paths use `touch_down`, so holding a tap restarts the game once,
   not every tick.

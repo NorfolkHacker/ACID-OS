@@ -57,12 +57,8 @@ local TAU = 2 * math.pi
 
 local function frange(a, b) return a + math.random() * (b - a) end
 
-local function scaled(color, percent)
-  local r = (color >> 16 & 255) * percent // 100
-  local g = (color >> 8 & 255) * percent // 100
-  local b = (color & 255) * percent // 100
-  return (r << 16) | (g << 8) | b
-end
+local scaled = AcidPalette.scaled
+
 
 local function line(x1, y1, x2, y2, c)
   acid_draw_line(math.floor(x1), math.floor(y1), math.floor(x2), math.floor(y2), c)
@@ -459,50 +455,7 @@ function AcidRocks:on_touch(x, y, pressed)
   end
 end
 
--- ---- sound ----
-
-function AcidRocks:play_sfx(name)
-  local s = R.SFX[name]
-  -- One gate per voice: a retrigger replaces the earlier one, so its
-  -- note-off can't cut the new note short.
-  for i = #self.sfx, 1, -1 do
-    if self.sfx[i].voice == s.voice then table.remove(self.sfx, i) end
-  end
-  acid_play_note(s.voice, s.notes[1], s.volume)
-  acid_trigger_arp(s.voice, s.notes[1], s.notes[2], s.notes[3], s.notes[4], s.count, s.rate)
-  self.sfx[#self.sfx + 1] = { voice = s.voice, ticks = s.ticks }
-end
-
-function AcidRocks:tick_sfx()
-  for i = #self.sfx, 1, -1 do
-    local s = self.sfx[i]
-    s.ticks = s.ticks - 1
-    if s.ticks <= 0 then
-      acid_stop_note(s.voice)
-      table.remove(self.sfx, i)
-    end
-  end
-end
-
-function AcidRocks:stop_all_sfx()
-  if not self.sfx then return end
-  for _, s in ipairs(self.sfx) do acid_stop_note(s.voice) end
-  self.sfx = {}
-end
-
-function AcidRocks:on_destroy()
-  self:stop_all_sfx()
-end
-
 -- ---- drawing ----
-
-function AcidRocks:text(s, x, y, color)
-  acid_draw_text(s, x, y, color, R.BG_COLOR)
-end
-
-function AcidRocks:centred(s, y, color)
-  self:text(s, (self.w - #s * self.cw) // 2, y, color)
-end
 
 function AcidRocks:draw_rock_at(r, x, y, a, scale, color)
   local n = #r.shape

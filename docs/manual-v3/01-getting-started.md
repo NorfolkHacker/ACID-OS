@@ -181,7 +181,7 @@ part of the Rust program, so Cargo has nothing to recompile.
 2. When you picked **Counter**, the kernel started a **new OS thread** with its
    **own Lua VM** and its own 180×120 canvas to draw on.
 3. That VM loaded the framework libraries (`acid_keys.lua`, `acid_palette.lua`,
-   `acid_waveform.lua`, `acid_app.lua`, `acid_game.lua`), then any modules your
+   `acid_text.lua`, `acid_waveform.lua`, `acid_app.lua`, `acid_game.lua`), then any modules your
    manifest asked for, then `counter.lua`.
 4. The last line, `CounterApp:new():start()`, started `AcidApp`'s event loop.
    It waits for events on your window and calls your callbacks.

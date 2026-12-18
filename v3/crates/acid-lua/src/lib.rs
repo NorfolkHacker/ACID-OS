@@ -67,6 +67,7 @@ fn parse_mesh(points: &mlua::Table, faces: &mlua::Table) -> Result<(Vec<(i32, i3
 pub const CORE_LIBS: &[&str] = &[
     "lib/acid_keys.lua",
     "lib/acid_palette.lua",
+    "lib/acid_text.lua",
     "lib/acid_waveform.lua",
     "lib/acid_app.lua",
     "lib/acid_game.lua",

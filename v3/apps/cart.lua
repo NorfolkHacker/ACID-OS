@@ -59,24 +59,9 @@ local SEL_BG = 0x123322        -- THEME_PANEL's documented button-hover shade
 -- destination path itself.
 local LIB_DIR = "v3/apps/lib"
 
--- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
--- backtracks quadratically on a long run of inner spaces, and this text
--- may come from a cart.
-local function strip(s)
-  local a = s:find("%S")
-  if not a then return "" end
-  local b = #s
-  while s:find("^%s", b) do b = b - 1 end
-  return s:sub(a, b)
-end
+local strip = AcidText.trim
 
--- Splits on "\n"; drops trailing empty strings.
-local function split_lines(text)
-  local lines = {}
-  for line in (text .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = line end
-  while #lines > 0 and lines[#lines] == "" do lines[#lines] = nil end
-  return lines
-end
+local split_lines = AcidText.split_lines
 
 -- The slot's two possible scripts, <stem>.lua and <stem>.wasm.
 local function slot_scripts(spec)
@@ -286,31 +271,13 @@ end
 function CartApp:destination_status(spec)
   local lua, wasm = slot_scripts(spec)
   local exists = self:file_exists(lua) or self:file_exists(wasm)
-  return Cartfile.destination_status(exists, self:read_manifest(spec.toml_path))
+  return Cartfile.destination_status(exists, AcidText.read_manifest(spec.toml_path))
 end
 
 function CartApp:file_exists(path)
   return acid_fs_size(path) ~= nil
 end
 
--- nil means "no manifest there", which destination_status reads
--- differently from an empty one -- see its own comment.
-function CartApp:read_manifest(path)
-  local text = acid_fs_read(path)
-  if text == nil then return nil end
-  local fields = {}
-  for _, line in ipairs(split_lines(text)) do
-    line = strip(line)
-    if #line > 0 and line:sub(1, 1) ~= "#" then
-      local eq = line:find("=", 1, true)
-      if eq then
-        eq = eq - 1  -- 0-based index
-        fields[strip(line:sub(1, eq))] = strip(line:sub(eq + 2, #line))
-      end
-    end
-  end
-  return fields
-end
 
 -- ---------------------------------------------------------- installing
 

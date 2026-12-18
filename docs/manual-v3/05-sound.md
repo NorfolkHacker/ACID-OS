@@ -696,41 +696,18 @@ function RhythmApp:on_create()
   self.cutoff = 60
   self.cutoff_up = true
   self.touch_down = false
-  self.sfx = {}
   self.drawn_step = nil
   self.needs_full = true
 end
 
--- Every sounding voice is registered here with a tick countdown, and
--- tick_sfx is the ONLY place a note is ever stopped. See section 6.4.
+-- AcidGame's trigger_sfx plays a note and stops it after `ticks` ticks
+-- (section 6.4). A count of 0 means no arpeggio, just the note.
 function RhythmApp:fire(voice, ona, volume, ticks, arp, rate_ms)
-  -- Drop any pending countdown for this voice first, or the older
-  -- entry's stop would cut the new note short.
-  for i = #self.sfx, 1, -1 do
-    if self.sfx[i].voice == voice then table.remove(self.sfx, i) end
-  end
-  acid_play_note(voice, ona, volume)
   if arp then
-    acid_trigger_arp(voice, arp[1], arp[2], arp[3], arp[4], #arp, rate_ms)
+    self:trigger_sfx(voice, arp, #arp, rate_ms, volume, ticks)
+  else
+    self:trigger_sfx(voice, { ona }, 0, 0, volume, ticks)
   end
-  self.sfx[#self.sfx + 1] = { voice = voice, ticks = ticks }
-end
-
-function RhythmApp:tick_sfx()
-  for i = #self.sfx, 1, -1 do
-    local s = self.sfx[i]
-    s.ticks = s.ticks - 1
-    if s.ticks <= 0 then
-      acid_stop_note(s.voice)
-      table.remove(self.sfx, i)
-    end
-  end
-end
-
-function RhythmApp:stop_all_sfx()
-  if not self.sfx then return end
-  for _, s in ipairs(self.sfx) do acid_stop_note(s.voice) end
-  self.sfx = {}
 end
 
 function RhythmApp:kick()  self:fire(KICK_VOICE, 16, 85, 3) end
@@ -788,10 +765,6 @@ function RhythmApp:on_key(code, pressed)
   end
 end
 
-function RhythmApp:on_destroy()
-  self:stop_all_sfx()
-end
-
 function RhythmApp:draw()
   if self.needs_full then
     acid_clear_user_area()
@@ -837,8 +810,8 @@ RhythmApp:new():start()
 Things to notice:
 
 - Every voice is configured in `on_create`, before anything plays.
-- `fire` keeps track of every note it starts. `tick_sfx` is the **only** place
-  a note is stopped. `stop_all_sfx` is there for resetting and for `on_destroy`.
+- `fire` starts every note through `trigger_sfx`, so `tick_sfx` stops each one
+  on time, and closing the app stops the rest.
 - The stab's arpeggio plays exactly once, because its tick count comes from
   `rate_ms × count`.
 - The touch handler uses `touch_down` so that resting a finger on a pad only

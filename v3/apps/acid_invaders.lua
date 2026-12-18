@@ -509,50 +509,7 @@ function AcidInvaders:on_touch(x, y, pressed)
   end
 end
 
--- ---- sound ----
-
-function AcidInvaders:play_sfx(name)
-  local s = V.SFX[name]
-  -- One gate per voice: a retrigger replaces the earlier one, so its
-  -- note-off can't cut the new note short.
-  for i = #self.sfx, 1, -1 do
-    if self.sfx[i].voice == s.voice then table.remove(self.sfx, i) end
-  end
-  acid_play_note(s.voice, s.notes[1], s.volume)
-  acid_trigger_arp(s.voice, s.notes[1], s.notes[2], s.notes[3], s.notes[4], s.count, s.rate)
-  self.sfx[#self.sfx + 1] = { voice = s.voice, ticks = s.ticks }
-end
-
-function AcidInvaders:tick_sfx()
-  for i = #self.sfx, 1, -1 do
-    local s = self.sfx[i]
-    s.ticks = s.ticks - 1
-    if s.ticks <= 0 then
-      acid_stop_note(s.voice)
-      table.remove(self.sfx, i)
-    end
-  end
-end
-
-function AcidInvaders:stop_all_sfx()
-  if not self.sfx then return end
-  for _, s in ipairs(self.sfx) do acid_stop_note(s.voice) end
-  self.sfx = {}
-end
-
-function AcidInvaders:on_destroy()
-  self:stop_all_sfx()
-end
-
 -- ---- drawing ----
-
-function AcidInvaders:text(s, x, y, color)
-  acid_draw_text(s, x, y, color, V.BG_COLOR)
-end
-
-function AcidInvaders:centred(s, y, color)
-  self:text(s, (self.w - #s * self.cw) // 2, y, color)
-end
 
 function AcidInvaders:draw_hud()
   self:text(string.format("SCORE %05d", self.score), 4, self.hud_y, 0x00FFDC)

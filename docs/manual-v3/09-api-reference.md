@@ -1211,7 +1211,7 @@ user resizes a resizable window.
 
 ## Library modules
 
-These all live in `v3/apps/lib/`. The five core modules are loaded into every
+These all live in `v3/apps/lib/`. The six core modules are loaded into every
 app. To use any other module, list it in your manifest's `libs`
 ([§2.3](02-apps-and-manifests.md#23-loading-modules)).
 
@@ -1252,6 +1252,13 @@ rate, whatever events arrive. Made for games. [Chapter 6](06-games.md).
 | `TICK_MS` | **Field** on your class; tick interval, default 50 |
 | `on_tick()` | Every `TICK_MS`, regardless of events |
 | `start()` | Own loop; never calls `redraw`, ignores `quit`, acknowledges `"moved"` without repainting |
+| `trigger_sfx(voice, notes, count, rate_ms, volume, ticks)` | A note and arpeggio (none if `count` is 0), stopped after `ticks` ticks ([§6.4](06-games.md#64-the-sound-effect-lifecycle)) |
+| `play_sfx(name)` | `trigger_sfx` from your class's `SFX[name]` table (`voice`, `notes`, `count`, `rate`, `volume`, `ticks`) |
+| `tick_sfx()` | Stops the sounds that are due; call it from every `on_tick` |
+| `stop_all_sfx()` | Stops every sound now; `on_destroy` calls it |
+| `text(s, x, y, color)` | `acid_draw_text` over your class's `BG_COLOR` |
+| `centred(s, y, color)` | `text`, centred in `self.w` using character width `self.cw` |
+| `AcidGame.box(x, y, w, h, color)` | A one-pixel rectangle outline |
 
 ### `AcidKeys`: always loaded
 
@@ -1275,9 +1282,18 @@ local colour = AcidPalette.hue(step, steps)   -- a wheel of `steps` divisions
 ```
 
 Gives colours at full saturation and full brightness, using whole-number maths
-only. `step`
-wraps round. Use it for **your content**; use the theme colours for interface
+only. `step` wraps round. `AcidPalette.scaled(colour, percent)` dims a colour
+to `percent` of its brightness. Use it for **your content**; use the theme colours for interface
 parts like panels and text. [§4.1](04-graphics.md#41-colours).
+
+### `AcidText`: always loaded
+
+```lua snippet
+local lines = AcidText.split_lines(text)         -- trailing blank lines dropped
+local s = AcidText.trim(s)                       -- leading/trailing whitespace off
+local n = AcidText.to_i(s)                       -- the leading whole number, or 0
+local fields = AcidText.read_manifest(path)      -- "key = value" lines, or nil
+```
 
 ### `AcidWaveform`: always loaded
 

@@ -1,7 +1,7 @@
--- Shared test environment for the game apps. Loaded BEFORE the app under
--- test: each app file ends in `<Class>:new():start()`, so the
--- AcidApp/AcidGame stubs below must exist (and must NOT enter an event
--- loop) before that line runs. Every acid_* call the games make is stubbed;
+-- Shared test environment for the apps. Loaded BEFORE the app under
+-- test; game_tests.rs then loads the real core libs and
+-- test_app_start.lua, whose start() records the app in GAME instead of
+-- entering an event loop. Every acid_* call the games make is stubbed;
 -- the audio ones record what they were called with, since "was the note
 -- ever turned off" is what the game tests check. Run by
 -- v3/crates/acid-lua/tests/game_tests.rs.
@@ -344,54 +344,6 @@ function acid_sound_play(prog, name, note)
 end
 function acid_sound_stop(id) push(SOUND_CALLS, { "sound_stop", id }) end
 function acid_sound_free(prog) push(SOUND_CALLS, { "sound_free", prog }) end
-
--- A minimal AcidApp: only what the games use.
-AcidApp = {}
-AcidApp.__index = AcidApp
-function AcidApp:extend(class_name)
-  local cls = setmetatable({}, { __index = self })
-  cls.__index = cls
-  cls.class_name = class_name
-  return cls
-end
-function AcidApp:new() return setmetatable({}, self) end
-function AcidApp:window_title() return "Test" end
-function AcidApp:focused() return true end
-function AcidApp:on_create() end
-function AcidApp:on_touch(x, y, pressed) end
-function AcidApp:on_key(code, pressed) end
-function AcidApp:on_idle() end
-function AcidApp:on_resize(w, h) end
-function AcidApp:on_destroy() end
-AcidApp.FSROOT_APP_PREFIX = "v3/fsroot/Source/"
-AcidApp.CANONICAL_APP_PREFIX = "v3/apps/"
-function AcidApp:canonical_app_path(path)
-  local prefix = AcidApp.FSROOT_APP_PREFIX
-  if path:sub(1, #prefix) ~= prefix then return path end
-  return AcidApp.CANONICAL_APP_PREFIX .. path:sub(#prefix + 1)
-end
-function AcidApp:quit() self.running = false end
--- A copy of lib/acid_app.lua's, so apps' tests can drive it.
-function AcidApp:sync_unsaved()
-  if not self.has_unsaved then return end
-  local unsaved = self:has_unsaved() and true or false
-  if unsaved ~= self.unsaved_told then
-    self.unsaved_told = unsaved
-    acid_set_unsaved(unsaved)
-  end
-end
-function AcidApp:start()
-  self:on_create()
-  GAME = self
-end
-
-AcidGame = AcidApp:extend("AcidGame")
-AcidGame.TICK_MS = 50
-function AcidGame:on_tick() end
-function AcidGame:start()
-  self:on_create()
-  GAME = self
-end
 
 -- Overlay fakes.
 OVERLAY_OK = true
