@@ -1,4 +1,4 @@
--- AcidStorm: an arena shooter, ported from RaveOS's SDL demo
+-- AcidStorm: an arena shooter, ported from the SDL demo in Acid OS v1
 -- (demos/acidstorm). Grunts chase you, enforcers circle and shoot, hulks
 -- hunt the wandering humans; rescue the humans, clear the hostiles, next
 -- wave.
