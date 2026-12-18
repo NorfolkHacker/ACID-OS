@@ -344,6 +344,18 @@ fn apps_follow_the_screen_size() {
 }
 
 #[test]
+fn apps_follow_the_widest_screen() {
+    run_suite(&[
+        "v3/tools/screen_1024x600.lua",
+        "v3/tools/game_test_env.lua",
+        "v3/apps/desktop.lua",
+        "v3/apps/cart/cartfile.lua",
+        "v3/apps/lib/acid_sprite.lua",
+        "v3/tools/test_screen_wsvga.lua",
+    ], 4);
+}
+
+#[test]
 fn about_large() {
     run_suite_with("FONT_W, FONT_H, WIN_W, WIN_H = 12, 16, 360, 284",
         &["v3/tools/game_test_env.lua", "v3/apps/about.lua", "v3/tools/test_about_fits.lua"], 3);

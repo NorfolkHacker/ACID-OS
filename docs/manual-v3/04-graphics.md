@@ -16,8 +16,8 @@ from filled rectangles.
 
 The blocky look is on purpose.
 
-The screen is **640×480** pixels by default (640×360 and 800×600 are the other
-sizes; ask with [`acid_screen_size`](09-api-reference.md#acid_screen_size)). To
+The screen is **640×480** pixels by default (640×360, 800×600 and 1024×600 are
+the other sizes; ask with [`acid_screen_size`](09-api-reference.md#acid_screen_size)). To
 fit every size, keep a window within 640×336 below the strip. Each window has its own canvas, exactly the
 size of the `w` and `h` in its manifest. The system stacks those canvases onto
 the screen in order, with the top window last. Your drawing calls only ever

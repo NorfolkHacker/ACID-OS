@@ -79,7 +79,7 @@ mod tests {
     #[test]
     fn scaled_wallpaper_has_the_screen_size_and_only_art_colours() {
         let palette: Vec<u16> = WALLPAPER_PALETTE.iter().map(|&c| rgb565(c)).collect();
-        for (w, h) in [(640, 480), (800, 600)] {
+        for (w, h) in [(640, 480), (800, 600), (1024, 600)] {
             let c = wallpaper_canvas_for(w, h);
             assert_eq!((c.width(), c.height()), (w, h));
             assert!(c.pixels().iter().all(|p| palette.contains(p)), "{w}x{h} has a pixel not from the art");
@@ -98,5 +98,9 @@ mod tests {
         assert_eq!(c.pixel(0, 0), art.pixel(79, 0));
         assert_eq!(c.pixel(400, 300), art.pixel(319, 180));
         assert_eq!(c.pixel(799, 599), art.pixel(559, 359));
+        // 1024x600: the same scale, 21 px cropped each side.
+        let c = wallpaper_canvas_for(1024, 600);
+        assert_eq!(c.pixel(0, 0), art.pixel(12, 0));
+        assert_eq!(c.pixel(1023, 599), art.pixel(626, 359));
     }
 }

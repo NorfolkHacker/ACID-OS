@@ -131,8 +131,8 @@ The first build downloads and compiles everything, which takes a few
 minutes. Later runs start in seconds. Leave out `--release` for a faster
 build that runs more slowly; it's handy while you're changing the code.
 
-Acid OS opens on a **screen-size picker**: 640×480 (the default), 640×360 or
-800×600. Pick one with the arrow keys and Enter or a click, or wait three
+Acid OS opens on a **screen-size picker**: 640×480 (the default), 640×360,
+800×600 or 1024×600. Pick one with the arrow keys and Enter or a click, or wait three
 seconds for the default. Then the desktop appears.
 
 - Open apps from the **Menu** at the top left.
@@ -152,7 +152,7 @@ cargo run --release --manifest-path v3/Cargo.toml -p acid-os -- --screen 800x600
 
 | Option | What it does |
 |---|---|
-| `--screen 640x480` | Skips the picker and uses that size. The others are `640x360` and `800x600`. |
+| `--screen 640x480` | Skips the picker and uses that size. The others are `640x360`, `800x600` and `1024x600`. |
 | `--app <name>` | Opens an app straight away, as well as the desktop. |
 | `--data <folder>` | Keeps your files in that folder instead of the usual user folder ([section 5](#5-where-your-files-are-kept)). |
 

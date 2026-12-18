@@ -850,8 +850,8 @@ keeps running.
 local w, h = acid_screen_size()   -- 640, 480 by default
 ```
 
-The screen's size in pixels. Acid OS picks it at startup (640×480, 640×360
-or 800×600), and it doesn't change while it runs, so it's safe to read once
+The screen's size in pixels. Acid OS picks it at startup (640×480, 640×360,
+800×600 or 1024×600), and it doesn't change while it runs, so it's safe to read once
 and keep.
 
 ### `acid_send_self_to_back`

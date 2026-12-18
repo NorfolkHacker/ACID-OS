@@ -1,4 +1,4 @@
-//! The startup screen-size picker: the three preset sizes, a countdown to
+//! The startup screen-size picker: the preset sizes, a countdown to
 //! the default, and keys or the mouse to choose. Pure logic and drawing
 //! into a Canvas; window.rs feeds it events and shows its canvas.
 
@@ -107,7 +107,7 @@ impl Picker {
         } else {
             "Enter to start".to_string()
         };
-        centred(c, ROW_Y + 3 * ROW_H + 20, &footer, THEME_MUTED, THEME_BG);
+        centred(c, ROW_Y + Screen::PRESETS.len() as i32 * ROW_H + 20, &footer, THEME_MUTED, THEME_BG);
     }
 }
 
@@ -158,7 +158,7 @@ mod tests {
         for _ in 0..5 {
             p.key(PickerKey::Down);
         }
-        assert_eq!(p.key(PickerKey::Enter), Some(Screen::PRESETS[2]), "Down at the bottom stays");
+        assert_eq!(p.key(PickerKey::Enter), Some(Screen::WSVGA), "Down at the bottom stays");
     }
 
     #[test]

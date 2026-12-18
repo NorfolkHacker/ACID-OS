@@ -14,8 +14,10 @@ impl Screen {
     /// v2's size: the golden frames that prove parity with v2 use it.
     pub const WIDE: Screen = Screen { w: 640, h: 360 };
     pub const SVGA: Screen = Screen { w: 800, h: 600 };
+    /// The common 7-inch and netbook panel size.
+    pub const WSVGA: Screen = Screen { w: 1024, h: 600 };
     /// Every size the OS runs at, in the startup picker's order.
-    pub const PRESETS: [Screen; 3] = [Screen::DEFAULT, Screen::WIDE, Screen::SVGA];
+    pub const PRESETS: [Screen; 4] = [Screen::DEFAULT, Screen::WIDE, Screen::SVGA, Screen::WSVGA];
 
     /// "640x480" -> `DEFAULT`. Only the presets parse.
     pub fn parse(s: &str) -> Option<Screen> {
@@ -76,6 +78,7 @@ mod tests {
         assert_eq!(Screen::parse("640x480"), Some(Screen::DEFAULT));
         assert_eq!(Screen::parse("640x360"), Some(Screen::WIDE));
         assert_eq!(Screen::parse("800x600"), Some(Screen::SVGA));
+        assert_eq!(Screen::parse("1024x600"), Some(Screen::WSVGA));
         for bad in ["1024x768", "640", "abc", "", "640X480", "+640x480", "640x480x1", "x"] {
             assert_eq!(Screen::parse(bad), None, "{bad:?}");
         }
@@ -91,6 +94,8 @@ mod tests {
     fn window_size_ok_follows_the_screen() {
         assert!(!window_size_ok(Screen::DEFAULT, 800, 100), "too wide at 640x480");
         assert!(window_size_ok(Screen::SVGA, 800, 100));
+        assert!(window_size_ok(Screen::WSVGA, 1024, 600));
+        assert!(!window_size_ok(Screen::WSVGA, 1025, 600));
         assert!(window_size_ok(Screen::DEFAULT, 640, 480));
         assert!(!window_size_ok(Screen::WIDE, 640, 480), "too tall at 640x360");
         assert!(!window_size_ok(Screen::SVGA, 0, 10));

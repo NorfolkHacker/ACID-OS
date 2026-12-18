@@ -204,6 +204,11 @@ fn desktop_at_800x600_matches_golden() {
 }
 
 #[test]
+fn desktop_at_1024x600_matches_golden() {
+    assert_matches_golden_masked(&desktop_frame(Screen::WSVGA), "desktop_1024x600.ppm", Screen::WSVGA.w as usize, &[clock_mask(Screen::WSVGA)]);
+}
+
+#[test]
 fn menu_dropdown_matches_golden_pixel_for_pixel() {
     let p = FakePlatform::new(FakePlatform::repo_root());
     let k = boot_with(p.clone(), Screen::WIDE);

@@ -70,7 +70,7 @@ for a typo in its own manifest first.
 
 ### Sizing a window
 
-The screen is **640×480** by default (640×360 and 800×600 are the other sizes;
+The screen is **640×480** by default (640×360, 800×600 and 1024×600 are the other sizes;
 ask with [`acid_screen_size`](09-api-reference.md#acid_screen_size)). To fit
 every size, keep a window within 640×336 below the strip. A cart installed on a bigger
 screen can be too big to open on a smaller one, so keep carts within 640×336 if they

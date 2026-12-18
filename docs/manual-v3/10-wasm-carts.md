@@ -256,7 +256,7 @@ its budget allows. The host charges for:
   - `mesh_new`: the `3 × n_points` and `4 × n_faces` i32s it reads, as bytes moved, plus 64 bytes per face;
   - `draw_window_frame`: a screen-wide, 16 px title bar;
   - `draw_window_border`: the screen's perimeter;
-  - `clear_user_area` and `overlay_clear`: the whole screen, **76,800 fuel** at the default 640×480 (57,600 at 640×360, 120,000 at 800×600);
+  - `clear_user_area` and `overlay_clear`: the whole screen, **76,800 fuel** at the default 640×480 (57,600 at 640×360, 120,000 at 800×600, 153,600 at 1024×600);
 - **every file system and spawn call**, a flat **131,072 fuel** (the cost of
   1 MiB) on top of its bytes. These are `fs_list`, `fs_read`, `fs_size`,
   `fs_write`, `fs_rename`, `fs_delete`, `launcher_spawn` and `spawn_app`. They
@@ -265,8 +265,8 @@ its budget allows. The host charges for:
   one callback, far more than a real cart needs.
 
 Because charges are counted in pixels, a full-screen draw costs more on a bigger
-screen: 640×480 costs a third more than 640×360, and 800×600 a little over
-twice as much.
+screen: 640×480 costs a third more than 640×360, 800×600 a little over
+twice as much, and 1024×600 about two and two-thirds as much.
 
 If a charge is more than the budget has left, the budget is emptied and the
 cart ends as out of fuel, just as if an instruction had run out.
