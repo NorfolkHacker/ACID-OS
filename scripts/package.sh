@@ -36,9 +36,10 @@ cp README.md LICENSE THIRD_PARTY_NOTICES.md "$dir/"
 # Only committed files: no test leftovers from this checkout's v3/fsroot.
 git archive HEAD v3/apps v3/fsroot v3/carts | tar -x -C "$dir"
 if [ "$os" = windows ]; then
-  # A zip can't hold the Source link. Leave what Git leaves on Windows, a
+  # A zip can't hold the Source link (tar on Windows unpacks it as a copy
+  # of the folder). Leave what Git leaves on Windows, a
   # small file, and Acid OS treats Source as v3/apps (std_impl.rs).
-  rm -f "$dir/v3/fsroot/Source"
+  rm -rf "$dir/v3/fsroot/Source"
   printf '../apps' > "$dir/v3/fsroot/Source"
 fi
 
