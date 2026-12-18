@@ -10,7 +10,7 @@ Drawing in Acid OS is deliberately simple. You get:
 - a separate full-screen "overlay" for effects that cross the whole screen.
 
 That's the whole graphics API. There are no arcs, rounded rectangles,
-transparency or image files. Almost everything you see, from Tetris pieces to
+transparency or image files. Almost everything you see, from falling blocks to
 the rounded window corners to the sprites flying across the screen, is built
 from filled rectangles.
 

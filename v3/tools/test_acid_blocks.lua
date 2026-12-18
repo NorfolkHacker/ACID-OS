@@ -1,10 +1,10 @@
--- Headless tests for Tetris (apps/tetris.lua): scoring is cleared^2 * 100,
+-- Headless tests for Acid Blocks (apps/acid_blocks.lua): scoring is cleared^2 * 100,
 -- the line sound arpeggiates 2 notes (4 for 3+ lines), walls and locked
 -- cells block a piece, and a blocked spawn ends the game with the over
 -- sound, which tick_sfx stops after its ticks.
 
 local G = GAME
-local T = Tetris
+local T = AcidBlocks
 
 local function fill_row(y)
   for x = 1, T.COLS do G.grid[y][x] = 0x123456 end
@@ -65,7 +65,7 @@ NOTES = {}
 for _ = 1, 3 do G:on_tick() end
 eq(voices_of("stop"), { T.VOICE }, "the over sound stops after its ticks")
 
--- Tetris's on_touch acts once per press: touch_held swallows the
+-- Acid Blocks' on_touch acts once per press: touch_held swallows the
 -- repeated pressed=true events of a held tap until a release clears it.
 group("touch hold guard")
 G:on_create()

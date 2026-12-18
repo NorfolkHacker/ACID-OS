@@ -1069,7 +1069,7 @@ mod tests {
 
     const EDITOR_LUA: &[u8] = b"-- dummy editor\n";
     const EDITOR_TOML: &[u8] = b"name = Editor\n";
-    const TETRIS_LUA: &[u8] = b"-- dummy tetris\n";
+    const BLOCKS_LUA: &[u8] = b"-- dummy acid_blocks\n";
     const NOTES: &[u8] = b"dummy notes\n";
 
     /// A throwaway tree shaped like the checkout, so a regressed lock can
@@ -1085,7 +1085,7 @@ mod tests {
             std::fs::create_dir_all(root.join("v3/fsroot/Tmp")).unwrap();
             std::fs::write(root.join("v3/apps/editor.lua"), EDITOR_LUA).unwrap();
             std::fs::write(root.join("v3/apps/editor.app.toml"), EDITOR_TOML).unwrap();
-            std::fs::write(root.join("v3/apps/tetris.lua"), TETRIS_LUA).unwrap();
+            std::fs::write(root.join("v3/apps/acid_blocks.lua"), BLOCKS_LUA).unwrap();
             std::fs::write(root.join("v3/fsroot/Home/notes.txt"), NOTES).unwrap();
             #[cfg(unix)]
             std::os::unix::fs::symlink("../apps", root.join("v3/fsroot").join(link_name())).unwrap();
@@ -1105,7 +1105,7 @@ mod tests {
             for (rel, data) in [
                 ("v3/apps/editor.lua", EDITOR_LUA),
                 ("v3/apps/editor.app.toml", EDITOR_TOML),
-                ("v3/apps/tetris.lua", TETRIS_LUA),
+                ("v3/apps/acid_blocks.lua", BLOCKS_LUA),
                 ("v3/fsroot/Home/notes.txt", NOTES),
             ] {
                 assert_eq!(std::fs::read(self.path(rel)).ok().as_deref(), Some(data), "{rel} changed");
@@ -1127,7 +1127,7 @@ mod tests {
         assert!(api.context().cart);
         assert_eq!(api.fs_write("v3/fsroot/Tmp/c.txt", b"x"), Err("read only".into()));
         assert_eq!(api.fs_write("v3/apps/x.lua", b"x"), Err("read only".into()));
-        assert_eq!(api.fs_delete("v3/apps/tetris.lua"), Err("read only".into()));
+        assert_eq!(api.fs_delete("v3/apps/acid_blocks.lua"), Err("read only".into()));
         assert_eq!(api.fs_rename("v3/fsroot/Home/notes.txt", "v3/apps/n.txt"), Err("read only".into()));
         tree.assert_intact();
         assert!(!tree.path("v3/fsroot/Tmp/c.txt").exists() && !tree.path("v3/apps/x.lua").exists());

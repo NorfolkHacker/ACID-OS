@@ -9,12 +9,12 @@
 local HELLO_CART = "-- name: Hello Acid\n-- w: 200\n-- h: 150\n-- desc: Example cart\n-- libs: lib/acid_palette.lua, ../../etc/passwd.lua\n\nHelloApp = {}\n"
 
 CART_ROOTS = { "v3/carts" }
-CART_FS["v3/carts"] = { "hello.cart", "impostor.cart", "desktop.cart", "tetris.cart",
+CART_FS["v3/carts"] = { "hello.cart", "impostor.cart", "desktop.cart", "acid_blocks.cart",
                         "big.cart", "notes.txt", "games", "escape" }
 CART_FS["v3/carts/hello.cart"] = HELLO_CART
 CART_FS["v3/carts/impostor.cart"] = "-- name: Hello Acid\n\nImpostor = {}\n"
 CART_FS["v3/carts/desktop.cart"] = "-- name: Not The Desktop\n\nEvil = {}\n"
-CART_FS["v3/carts/tetris.cart"] = "-- name: Not Tetris\n\nEvil = {}\n"
+CART_FS["v3/carts/acid_blocks.cart"] = "-- name: Not Acid Blocks\n\nEvil = {}\n"
 CART_FS["v3/carts/big.cart"] = string.rep("-", 257 * 1024)
 CART_FS["v3/carts/notes.txt"] = "just notes\n"
 CART_FS["v3/carts/games"] = { "demo.cart" }
@@ -28,8 +28,8 @@ CART_FS["v3/carts/toy.wasm"] = WASM_CART
 
 FS["v3/apps/lib"] = { "acid_palette.lua", "acid_game.lua" }
 FS["v3/apps/desktop.lua"] = "-- the real desktop\n"
-FS["v3/apps/tetris.lua"] = "-- the real tetris\n"
-FS["v3/apps/tetris.app.toml"] = "name = Tetris\nw = 160\nh = 160\n"
+FS["v3/apps/acid_blocks.lua"] = "-- the real acid_blocks\n"
+FS["v3/apps/acid_blocks.app.toml"] = "name = Acid Blocks\nw = 160\nh = 160\n"
 
 local app = GAME
 -- The app started before the fixtures above existed; restart it so it
@@ -171,13 +171,13 @@ eq(FS["v3/apps/desktop.lua"], "-- the real desktop\n", "the real desktop is unto
 eq(FS["v3/apps/desktop.app.toml"] ~= nil, false, "and no manifest was invented for it")
 eq(app.screen, "confirm", "the app stays on the confirm screen rather than reporting success")
 
-select_cart("tetris.cart")
+select_cart("acid_blocks.cart")
 
 group("protected: a built-in app with a manifest")
 eq(app.status, "protected", "a manifest with no cart marker is protected")
 app:install()
-eq(FS["v3/apps/tetris.lua"], "-- the real tetris\n", "the real tetris is untouched")
-eq(FS["v3/apps/tetris.app.toml"], "name = Tetris\nw = 160\nh = 160\n", "its manifest is untouched")
+eq(FS["v3/apps/acid_blocks.lua"], "-- the real acid_blocks\n", "the real acid_blocks is untouched")
+eq(FS["v3/apps/acid_blocks.app.toml"], "name = Acid Blocks\nw = 160\nh = 160\n", "its manifest is untouched")
 
 -- ---------------------------------------------------------- oversized
 

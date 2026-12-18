@@ -99,13 +99,13 @@ esc("q")
 eq(G.running, false, "a second q closes")
 
 group("run")
-FS["v3/fsroot/Source/tetris.lua"] = "-- t"
-FS["v3/fsroot/Source/tetris.app.toml"] = "name = Tetris\nw = 160\nh = 150\n"
-LAUNCH_ARG = "v3/fsroot/Source/tetris.lua"
+FS["v3/fsroot/Source/acid_blocks.lua"] = "-- t"
+FS["v3/fsroot/Source/acid_blocks.app.toml"] = "name = Acid Blocks\nw = 160\nh = 150\n"
+LAUNCH_ARG = "v3/fsroot/Source/acid_blocks.lua"
 G:on_create()
 CALLS = {}
 esc("!")
-eq(find_call("spawn"), { "spawn", "v3/apps/tetris.lua", 160, 150, "" }, "! saves, then runs the canonical path at its manifest's size")
+eq(find_call("spawn"), { "spawn", "v3/apps/acid_blocks.lua", 160, 150, "" }, "! saves, then runs the canonical path at its manifest's size")
 local function index_of(kind) for i, c in ipairs(CALLS) do if c[1] == kind then return i end end end
 eq((index_of("rename") or 99) < (index_of("spawn") or 0), true, "the save happens before the run")
 FS["v3/fsroot/Home/g.txt"] = "one\ntwo\nthree\n"

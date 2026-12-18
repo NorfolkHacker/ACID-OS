@@ -146,7 +146,7 @@ apps by paths relative to that folder, so from anywhere else no app opens.
 Add options after `--` at the end of the command:
 
 ```sh
-cargo run --release --manifest-path v3/Cargo.toml -p acid-os -- --screen 800x600 --app tetris
+cargo run --release --manifest-path v3/Cargo.toml -p acid-os -- --screen 800x600 --app acid_blocks
 ```
 
 | Option | What it does |
@@ -159,7 +159,7 @@ These are the names you can use with `--app`:
 
 | Kind | Names |
 |---|---|
-| Games | `tetris`, `breakout`, `acid_blaster`, `acidstorm`, `acid_snake`, `acid_invaders`, `acid_rocks` |
+| Games | `acid_blocks`, `breakout`, `acid_blaster`, `acidstorm`, `acid_snake`, `acid_invaders`, `acid_rocks` |
 | Toys | `piano`, `acid_spin`, `sprite` (Sprite Paint), `tracker` (Acid Tracker), `hello_acid` |
 | Tools | `terminal`, `editor`, `file_manager`, `sysmon`, `network`, `config`, `about`, `cart` (Load Cart) |
 

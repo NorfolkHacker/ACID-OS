@@ -7,8 +7,8 @@
 Every app in `v3/apps/` is a pair of files with the same base name:
 
 ```text
-v3/apps/tetris.lua         the Lua source
-v3/apps/tetris.app.toml    the manifest
+v3/apps/acid_blocks.lua         the Lua source
+v3/apps/acid_blocks.app.toml    the manifest
 ```
 
 **The manifest is what makes an app exist** as far as the OS is concerned:

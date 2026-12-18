@@ -597,7 +597,7 @@ mod tests {
     #[test]
     fn trust_comes_from_the_path_and_the_apps_own_manifest() {
         let p = FakePlatform::new(FakePlatform::repo_root());
-        assert!(!app_is_cart(&*p, "v3/apps/tetris.lua"), "a built-in app");
+        assert!(!app_is_cart(&*p, "v3/apps/acid_blocks.lua"), "a built-in app");
         assert!(app_is_cart(&*p, "v3/apps/hello_acid.lua"), "hello_acid's manifest says source = cart");
         assert!(app_is_cart(&*p, "v3/fsroot/Home/x.lua"), "anything outside v3/apps");
         assert!(!app_is_cart(&*p, "v3/apps/desktop.lua"), "no manifest is still built-in");

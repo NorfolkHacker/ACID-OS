@@ -124,7 +124,7 @@ then opens `v3/apps/<name>.lua` as well, raised and focused. Its size and
 settings come from `v3/apps/<name>.app.toml`.
 
 ```sh
-cargo run --manifest-path v3/Cargo.toml -p acid-os -- --app tetris
+cargo run --manifest-path v3/Cargo.toml -p acid-os -- --app acid_blocks
 ```
 
 A few things to know:

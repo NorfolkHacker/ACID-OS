@@ -53,7 +53,7 @@ fn main() {
     // Nothing kernel-side exists until a screen size is chosen.
     let boot: BootFn = Box::new(move |screen| {
         let kernel = acid_os::boot_with(boot_platform, screen);
-        // Development launcher: `-- --app tetris` opens an app from its
+        // Development launcher: `-- --app acid_blocks` opens an app from its
         // manifest, the way Terminal's `run` does (spec 10.5).
         if let Some(name) = acid_os::app_arg(std::env::args().skip(1)) {
             match acid_os::spawn_from_manifest(&kernel, &name) {

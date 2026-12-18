@@ -43,7 +43,7 @@ A.STAR_TOP = A.TITLE_BAR_H + 12
 A.STAR_COLORS = { 0x1E2B26, 0x1E2B26, 0x35514A, 0x6B8F84 }
 
 -- The enemy sprite: an original silhouette drawn as a grid of small
--- squares, matching the blocky look of Tetris/Breakout. Each row is one
+-- squares, matching the blocky look of Acid Blocks/Breakout. Each row is one
 -- string, 'X' a filled cell, '.' empty; rows must all be the same
 -- length. Drawing only -- ENEMY_R is the physics radius.
 A.ALIEN_PATTERN = {

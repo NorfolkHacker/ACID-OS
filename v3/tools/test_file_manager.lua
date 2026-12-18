@@ -30,9 +30,9 @@ FS["v3/fsroot/readme.txt"] = "hello"
 FS["v3/fsroot/long.txt"] = table.concat(long, "\n")
 FS["v3/fsroot/Help"] = { "about.txt" }
 FS["v3/fsroot/Help/about.txt"] = "a\nb\nc\n"
-FS["v3/fsroot/Source"] = { "tetris.lua", "tetris.app.toml" }
-FS["v3/fsroot/Source/tetris.app.toml"] = "name = Tetris\nw = 160\nh = 160\n"
-FS["v3/fsroot/Source/tetris.lua"] = "-- code"
+FS["v3/fsroot/Source"] = { "acid_blocks.lua", "acid_blocks.app.toml" }
+FS["v3/fsroot/Source/acid_blocks.app.toml"] = "name = Acid Blocks\nw = 160\nh = 160\n"
+FS["v3/fsroot/Source/acid_blocks.lua"] = "-- code"
 FS["v3/fsroot/Many"] = many
 G:on_create()
 eq(names(), { "Apps", "Games", "Help", "Many", "Source", "long.txt", "readme.txt" }, "the root lists the views, then sorted names with no ..")
@@ -66,10 +66,10 @@ key(AcidKeys.ENTER)
 CALLS = {}
 key(AcidKeys.DOWN)
 key(AcidKeys.ENTER)
-eq(CALLS[1], { "spawn", "v3/apps/tetris.lua", 160, 160, "" }, "a manifest launches its app through the canonical v3/apps path")
+eq(CALLS[1], { "spawn", "v3/apps/acid_blocks.lua", 160, 160, "" }, "a manifest launches its app through the canonical v3/apps path")
 key(AcidKeys.DOWN)
 key(AcidKeys.ENTER)
-eq(CALLS[2], { "spawn", "v3/apps/editor.lua", 420, 280, "v3/fsroot/Source/tetris.lua" }, "a .lua opens in Editor with its path")
+eq(CALLS[2], { "spawn", "v3/apps/editor.lua", 420, 280, "v3/fsroot/Source/acid_blocks.lua" }, "a .lua opens in Editor with its path")
 
 group("preview and taps")
 G.dir = "v3/fsroot"
@@ -189,10 +189,10 @@ group("Apps and Games")
 FS["v3/fsroot"] = { "Home", "Source" }
 FS["v3/fsroot/Home"] = {}
 FS["v3/fsroot/Source"] = {}
-FS["v3/apps"] = { "zed.app.toml", "alpha.app.toml", "tetris.app.toml", "old.app.toml", "tetris.lua" }
+FS["v3/apps"] = { "zed.app.toml", "alpha.app.toml", "acid_blocks.app.toml", "old.app.toml", "acid_blocks.lua" }
 FS["v3/apps/zed.app.toml"] = "name = Zed\nw = 100\nh = 80\ndesc = last app\ncategory = app\n"
 FS["v3/apps/alpha.app.toml"] = "name = alpha\nw = 100\nh = 80\ndesc = first app\ncategory = app\n"
-FS["v3/apps/tetris.app.toml"] = "name = Tetris\nw = 160\nh = 160\ndesc = blocks\ncategory = game\n"
+FS["v3/apps/acid_blocks.app.toml"] = "name = Acid Blocks\nw = 160\nh = 160\ndesc = blocks\ncategory = game\n"
 FS["v3/apps/old.app.toml"] = "name = Old\nw = 90\nh = 70\n"
 G.dir = "v3/fsroot"
 G:on_create()
@@ -214,12 +214,12 @@ key(AcidKeys.DOWN)
 key(AcidKeys.ENTER)
 labels = {}
 for i, e in ipairs(G.entries) do labels[i] = e.label or e.name end
-eq(labels, { "..", "Tetris" }, "Games lists only games")
+eq(labels, { "..", "Acid Blocks" }, "Games lists only games")
 FS["v3/apps"][#FS["v3/apps"] + 1] = "cased.app.toml"
 FS["v3/apps/cased.app.toml"] = "name = Cased\nw = 90\nh = 70\ncategory = \"Game\"\n"
 G:scan_view()
 labels = {}
 for i, e in ipairs(G.entries) do labels[i] = e.label or e.name end
-eq(labels, { "..", "Cased", "Tetris" }, "a quoted, capitalised category still lands in Games")
+eq(labels, { "..", "Acid Blocks", "Cased" }, "a quoted, capitalised category still lands in Games")
 key(AcidKeys.ENTER)
 eq({ G.view, names()[1] }, { nil, "Apps" }, "the .. row goes back up too")

@@ -107,7 +107,7 @@ keep working if that ever changes.
 | 33 | 30 Hz | Fast action, smooth motion |
 | 50 | 20 Hz | Arcade action; what all of Acid OS's games use |
 | 100 | 10 Hz | Puzzle games, turn-based movement |
-| 500 | 2 Hz | Tetris-style gravity (or use a counter on a faster tick) |
+| 500 | 2 Hz | falling-block gravity (or use a counter on a faster tick) |
 
 If different things in your game move at different speeds, use a fast tick and
 count frames, rather than a slow tick:
@@ -450,7 +450,7 @@ menu = false
 ```
 
 `menu = false` keeps a game out of the Menu, as all the built-in games do. You
-start them from the Terminal instead (`run tetris`), or from the File Manager's
+start them from the Terminal instead (`run acid blocks`), or from the File Manager's
 **Games** folder. Leave the line out if you want yours in the Menu.
 
 ## 6.6 A worked example: Acid Spin
@@ -489,7 +489,7 @@ function MyGame:on_tick()
 end
 ```
 
-Act on the *press* for one-off things (fire one shot, rotate a Tetris piece,
+Act on the *press* for one-off things (fire one shot, rotate a falling block,
 start the game), and on the *held* table for anything continuous (moving,
 turning, thrusting, firing again while the key stays down).
 

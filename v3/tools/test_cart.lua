@@ -197,7 +197,7 @@ eq(Cartfile.replaceable(nil), true, "nothing there at all is a fresh install")
 -- `run editor` before the real Editor does. Nothing here blocks that --
 -- the confirm screen has to be able to say so.
 
-local REGISTRY = { { "v3/apps/editor.lua", "Editor" }, { "v3/apps/tetris.lua", "Tetris" } }
+local REGISTRY = { { "v3/apps/editor.lua", "Editor" }, { "v3/apps/acid_blocks.lua", "Acid Blocks" } }
 
 group("name_clash: spotting a name already in use")
 eq(Cartfile.name_clash("Editor", "v3/apps/aaa.lua", REGISTRY), "v3/apps/editor.lua",
@@ -212,7 +212,7 @@ eq(Cartfile.name_clash("Editor", "v3/apps/aaa.lua", {}), nil,
    "an empty registry collides with nothing")
 eq(Cartfile.name_clash("Editor", { "v3/apps/editor.wasm", "v3/apps/editor.lua" }, REGISTRY), nil,
    "every path listed as the cart's own is itself, not a clash")
-eq(Cartfile.name_clash("Tetris", { "v3/apps/editor.wasm", "v3/apps/editor.lua" }, REGISTRY), "v3/apps/tetris.lua",
+eq(Cartfile.name_clash("Acid Blocks", { "v3/apps/editor.wasm", "v3/apps/editor.lua" }, REGISTRY), "v3/apps/acid_blocks.lua",
    "a list of own paths still spots a clash with another app")
 
 -- --------------------------------------------------- destination_status
@@ -228,7 +228,7 @@ eq(Cartfile.destination_status(true, { name = "Acid Snake", source = "cart" }), 
    "a previously installed cart offers a replace")
 
 group("destination_status: slots that must never be written")
-eq(Cartfile.destination_status(true, { name = "Tetris" }), "protected",
+eq(Cartfile.destination_status(true, { name = "Acid Blocks" }), "protected",
    "a built-in app with a manifest is protected")
 eq(Cartfile.destination_status(true, nil), "protected",
    "a bare .lua with no manifest at all -- desktop.lua -- is protected, not mistaken for empty")

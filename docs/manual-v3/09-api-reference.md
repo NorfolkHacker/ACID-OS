@@ -533,7 +533,7 @@ The app's display name, or `nil` if the index is out of range.
 local path = acid_launcher_path(index)   -- a string, or nil
 ```
 
-The app's script path, such as `"v3/apps/tetris.lua"`, or `nil` if the index
+The app's script path, such as `"v3/apps/acid_blocks.lua"`, or `nil` if the index
 is out of range.
 
 ### `acid_launcher_register`

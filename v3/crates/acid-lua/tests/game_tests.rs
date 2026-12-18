@@ -216,8 +216,8 @@ fn acid_rocks() {
 }
 
 #[test]
-fn tetris() {
-    run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/tetris.lua", "v3/tools/test_tetris.lua"]), 24);
+fn acid_blocks() {
+    run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/acid_blocks.lua", "v3/tools/test_acid_blocks.lua"]), 24);
 }
 
 #[test]

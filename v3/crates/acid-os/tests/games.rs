@@ -37,7 +37,7 @@ fn boots_and_draws(name: &str) {
 }
 
 #[test]
-fn tetris() { boots_and_draws("tetris"); }
+fn acid_blocks() { boots_and_draws("acid_blocks"); }
 #[test]
 fn breakout() { boots_and_draws("breakout"); }
 #[test]
@@ -84,7 +84,7 @@ fn editor_opens_a_lua_file_from_file_manager() {
         assert!(start.elapsed() < Duration::from_secs(10), "Editor never registered");
         std::thread::sleep(Duration::from_millis(10));
     }
-    assert!(k.spawn_by_path("v3/apps/editor.lua", 420, 280, Some("v3/fsroot/Source/tetris.lua".into()), false));
+    assert!(k.spawn_by_path("v3/apps/editor.lua", 420, 280, Some("v3/fsroot/Source/acid_blocks.lua".into()), false));
     std::thread::sleep(Duration::from_millis(800));
     let open = k.with_state(|st| st.windows.in_z_order().iter().any(|w| w.app_name == "v3/apps/editor.lua"));
     assert!(open, "Editor stayed open on a .lua file");

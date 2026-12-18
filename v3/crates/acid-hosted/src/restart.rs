@@ -1,7 +1,7 @@
 //! Restarting the hosted OS: replace this process with a fresh copy of the
 //! program (on Unix; elsewhere, start a copy and exit). The copy gets the
 //! same command line minus any `--screen`, so it opens at the screen-size
-//! picker; every other argument (`--app tetris`, say) carries over.
+//! picker; every other argument (`--app acid_blocks`, say) carries over.
 
 /// The arguments for the fresh copy: `args` (without the program name) with
 /// `--screen <size>` and `--screen=<size>` removed, everything else in order.
@@ -70,8 +70,8 @@ mod tests {
         assert_eq!(restart_args(args(&[])), args(&[]));
         assert_eq!(restart_args(args(&["--screen", "800x600"])), args(&[]));
         assert_eq!(restart_args(args(&["--screen=640x360"])), args(&[]));
-        assert_eq!(restart_args(args(&["--app", "tetris", "--screen", "800x600"])), args(&["--app", "tetris"]));
-        assert_eq!(restart_args(args(&["--app", "tetris", "--screen"])), args(&["--app", "tetris"]));
+        assert_eq!(restart_args(args(&["--app", "acid_blocks", "--screen", "800x600"])), args(&["--app", "acid_blocks"]));
+        assert_eq!(restart_args(args(&["--app", "acid_blocks", "--screen"])), args(&["--app", "acid_blocks"]));
         assert_eq!(restart_args(args(&["a", "--screen=800x600", "b", "c"])), args(&["a", "b", "c"]));
     }
 }

@@ -1,36 +1,36 @@
-Tetris = AcidGame:extend("Tetris")
+AcidBlocks = AcidGame:extend("AcidBlocks")
 
--- Constants are Tetris.X fields. The grid is a 1-based list of ROWS rows
+-- Constants are AcidBlocks.X fields. The grid is a 1-based list of ROWS rows
 -- of COLS cells, `false` meaning empty; x/y values are 0-based and +1 is
 -- added at each access.
 
-Tetris.WINDOW_W = 160
-Tetris.WINDOW_H = 160
-Tetris.TITLE_BAR_H = 16
+AcidBlocks.WINDOW_W = 160
+AcidBlocks.WINDOW_H = 160
+AcidBlocks.TITLE_BAR_H = 16
 
-Tetris.BG_COLOR = 0x050607      -- THEME_BG
-Tetris.TEXT_COLOR = 0xD4E6DB    -- THEME_TEXT
-Tetris.GRID_LINE = 0x0B1712     -- THEME_PANEL
+AcidBlocks.BG_COLOR = 0x050607      -- THEME_BG
+AcidBlocks.TEXT_COLOR = 0xD4E6DB    -- THEME_TEXT
+AcidBlocks.GRID_LINE = 0x0B1712     -- THEME_PANEL
 
-Tetris.CELL = 8
-Tetris.COLS = 8
-Tetris.ROWS = 16
-Tetris.GRID_X = 4
-Tetris.GRID_Y = Tetris.TITLE_BAR_H + 4
-Tetris.GRID_W = Tetris.COLS * Tetris.CELL
-Tetris.GRID_H = Tetris.ROWS * Tetris.CELL
+AcidBlocks.CELL = 8
+AcidBlocks.COLS = 8
+AcidBlocks.ROWS = 16
+AcidBlocks.GRID_X = 4
+AcidBlocks.GRID_Y = AcidBlocks.TITLE_BAR_H + 4
+AcidBlocks.GRID_W = AcidBlocks.COLS * AcidBlocks.CELL
+AcidBlocks.GRID_H = AcidBlocks.ROWS * AcidBlocks.CELL
 
-Tetris.PANEL_X = Tetris.GRID_X + Tetris.GRID_W + 8
+AcidBlocks.PANEL_X = AcidBlocks.GRID_X + AcidBlocks.GRID_W + 8
 
 -- One fall step every FALL_TICKS on_tick calls -- AcidGame's own TICK_MS
 -- (50ms) times this is the real fall interval (10 * 50ms = 500ms/row).
-Tetris.FALL_TICKS = 10
+AcidBlocks.FALL_TICKS = 10
 
 -- Each piece: one cell layout per rotation state, as {x,y} pairs inside
 -- a 4x4 box (rotated around that box's own center, not the cell grid),
 -- with no wall-kick table. O has one physical rotation, listed 4 times so
 -- PIECES[name][rotation + 1] is always valid regardless of rotation index.
-Tetris.PIECES = {
+AcidBlocks.PIECES = {
   I = { { {0,1},{1,1},{2,1},{3,1} }, { {2,0},{2,1},{2,2},{2,3} },
         { {0,2},{1,2},{2,2},{3,2} }, { {1,0},{1,1},{1,2},{1,3} } },
   O = { { {1,0},{2,0},{1,1},{2,1} }, { {1,0},{2,0},{1,1},{2,1} },
@@ -48,26 +48,26 @@ Tetris.PIECES = {
 }
 -- A Lua table has no insertion order, so the piece order
 -- (which the colours and piece index depend on) is spelled out.
-Tetris.PIECE_NAMES = { "I", "O", "T", "S", "Z", "J", "L" }
+AcidBlocks.PIECE_NAMES = { "I", "O", "T", "S", "Z", "J", "L" }
 
 -- A distinct hue per piece from the 256-step colour wheel (AcidPalette,
 -- loaded into every app), evenly spaced so all seven pieces read as
 -- clearly different at a glance.
-Tetris.PIECE_COLORS = {}
+AcidBlocks.PIECE_COLORS = {}
 local piece_i = 0
-while piece_i < #Tetris.PIECE_NAMES do
-  Tetris.PIECE_COLORS[#Tetris.PIECE_COLORS + 1] = AcidPalette.hue(piece_i * 256 // #Tetris.PIECE_NAMES)
+while piece_i < #AcidBlocks.PIECE_NAMES do
+  AcidBlocks.PIECE_COLORS[#AcidBlocks.PIECE_COLORS + 1] = AcidPalette.hue(piece_i * 256 // #AcidBlocks.PIECE_NAMES)
   piece_i = piece_i + 1
 end
 
-Tetris.VOICE = 6
-Tetris.FILTER_MODE_LP = 1
-Tetris.LINE_NOTES = { 60, 64, 67, 72 }
-Tetris.OVER_NOTES = { 40, 36, 32, 28 }
+AcidBlocks.VOICE = 6
+AcidBlocks.FILTER_MODE_LP = 1
+AcidBlocks.LINE_NOTES = { 60, 64, 67, 72 }
+AcidBlocks.OVER_NOTES = { 40, 36, 32, 28 }
 
 -- The 0-based index of name in PIECE_NAMES; names are always valid.
 local function piece_index(name)
-  for i, n in ipairs(Tetris.PIECE_NAMES) do
+  for i, n in ipairs(AcidBlocks.PIECE_NAMES) do
     if n == name then return i - 1 end
   end
   return nil
@@ -75,20 +75,20 @@ end
 
 local function new_row()
   local row = {}
-  for x = 1, Tetris.COLS do row[x] = false end
+  for x = 1, AcidBlocks.COLS do row[x] = false end
   return row
 end
 
-function Tetris:on_create()
+function AcidBlocks:on_create()
   -- A restart arrives while the game-over (or line) sound may still be
   -- gated; tick_sfx is the only note-off in normal flow, so stop the voice
   -- now and drop the pending tick count so tick_sfx doesn't act on it.
-  acid_stop_note(Tetris.VOICE)
+  acid_stop_note(AcidBlocks.VOICE)
   self.sfx_ticks = nil
-  acid_configure_filter(180, 3, Tetris.FILTER_MODE_LP)
-  acid_configure_voice(Tetris.VOICE, 1, 3, 40, 40, 60)
+  acid_configure_filter(180, 3, AcidBlocks.FILTER_MODE_LP)
+  acid_configure_voice(AcidBlocks.VOICE, 1, 3, 40, 40, 60)
   self.grid = {}
-  for y = 1, Tetris.ROWS do self.grid[y] = new_row() end
+  for y = 1, AcidBlocks.ROWS do self.grid[y] = new_row() end
   self.score = 0
   self.game_over = false
   self.fall_counter = 0
@@ -96,29 +96,29 @@ function Tetris:on_create()
   self:spawn_piece()
 end
 
-function Tetris:random_piece_name()
-  return Tetris.PIECE_NAMES[acid_now_ms() % #Tetris.PIECE_NAMES + 1]
+function AcidBlocks:random_piece_name()
+  return AcidBlocks.PIECE_NAMES[acid_now_ms() % #AcidBlocks.PIECE_NAMES + 1]
 end
 
-function Tetris:spawn_piece()
+function AcidBlocks:spawn_piece()
   self.piece_name = self.next_name
   self.next_name = self:random_piece_name()
   self.rotation = 0
-  self.px = Tetris.COLS // 2 - 2
+  self.px = AcidBlocks.COLS // 2 - 2
   self.py = 0
   if not self:piece_fits(self.px, self.py, self.rotation) then self.game_over = true end
-  if self.game_over then self:trigger_sfx(Tetris.OVER_NOTES, 3, 25, 30, 3) end
+  if self.game_over then self:trigger_sfx(AcidBlocks.OVER_NOTES, 3, 25, 30, 3) end
 end
 
-function Tetris:cells_for(name, rotation)
-  return Tetris.PIECES[name][rotation + 1]
+function AcidBlocks:cells_for(name, rotation)
+  return AcidBlocks.PIECES[name][rotation + 1]
 end
 
-function Tetris:piece_fits(px, py, rotation)
+function AcidBlocks:piece_fits(px, py, rotation)
   for _, cell in ipairs(self:cells_for(self.piece_name, rotation)) do
     local x = px + cell[1]
     local y = py + cell[2]
-    if x < 0 or x >= Tetris.COLS or y >= Tetris.ROWS then return false end
+    if x < 0 or x >= AcidBlocks.COLS or y >= AcidBlocks.ROWS then return false end
     if y >= 0 then
       if self.grid[y + 1][x + 1] then return false end
     end
@@ -126,21 +126,21 @@ function Tetris:piece_fits(px, py, rotation)
   return true
 end
 
-function Tetris:lock_piece()
+function AcidBlocks:lock_piece()
   for _, cell in ipairs(self:cells_for(self.piece_name, self.rotation)) do
     local x = self.px + cell[1]
     local y = self.py + cell[2]
     if y >= 0 then
-      self.grid[y + 1][x + 1] = Tetris.PIECE_COLORS[piece_index(self.piece_name) + 1]
+      self.grid[y + 1][x + 1] = AcidBlocks.PIECE_COLORS[piece_index(self.piece_name) + 1]
     end
   end
   self:clear_lines()
   self:spawn_piece()
 end
 
-function Tetris:clear_lines()
+function AcidBlocks:clear_lines()
   local cleared = 0
-  local y = Tetris.ROWS - 1
+  local y = AcidBlocks.ROWS - 1
   while y >= 0 do
     local full = true
     for _, c in ipairs(self.grid[y + 1]) do
@@ -156,29 +156,29 @@ function Tetris:clear_lines()
   end
   if cleared == 0 then return end
   self.score = self.score + cleared * cleared * 100
-  self:trigger_sfx(Tetris.LINE_NOTES, cleared > 2 and 4 or 2, 20, 35, 3)
+  self:trigger_sfx(AcidBlocks.LINE_NOTES, cleared > 2 and 4 or 2, 20, 35, 3)
 end
 
-function Tetris:trigger_sfx(notes, count, rate_ms, volume, ticks)
-  acid_play_note(Tetris.VOICE, notes[1], volume)
-  acid_trigger_arp(Tetris.VOICE, notes[1], notes[2], notes[3], notes[4], count, rate_ms)
+function AcidBlocks:trigger_sfx(notes, count, rate_ms, volume, ticks)
+  acid_play_note(AcidBlocks.VOICE, notes[1], volume)
+  acid_trigger_arp(AcidBlocks.VOICE, notes[1], notes[2], notes[3], notes[4], count, rate_ms)
   self.sfx_ticks = ticks
 end
 
-function Tetris:tick_sfx()
+function AcidBlocks:tick_sfx()
   if not self.sfx_ticks then return end
   self.sfx_ticks = self.sfx_ticks - 1
   if self.sfx_ticks <= 0 then
-    acid_stop_note(Tetris.VOICE)
+    acid_stop_note(AcidBlocks.VOICE)
     self.sfx_ticks = nil
   end
 end
 
-function Tetris:on_tick()
+function AcidBlocks:on_tick()
   self:tick_sfx()
   if not self.game_over then
     self.fall_counter = self.fall_counter + 1
-    if self.fall_counter >= Tetris.FALL_TICKS then
+    if self.fall_counter >= AcidBlocks.FALL_TICKS then
       self.fall_counter = 0
       self:fall()
     end
@@ -186,7 +186,7 @@ function Tetris:on_tick()
   self:draw()
 end
 
-function Tetris:fall()
+function AcidBlocks:fall()
   if self:piece_fits(self.px, self.py + 1, self.rotation) then
     self.py = self.py + 1
   else
@@ -196,7 +196,7 @@ end
 
 -- The router repeats TOUCH every tick while the mouse is held, so act
 -- once per press, or a held tap would keep moving or spinning the piece.
-function Tetris:on_touch(x, y, pressed)
+function AcidBlocks:on_touch(x, y, pressed)
   if not pressed then
     self.touch_held = false
     return
@@ -208,9 +208,9 @@ function Tetris:on_touch(x, y, pressed)
     self:draw()
     return
   end
-  if x < Tetris.WINDOW_W // 3 then
+  if x < AcidBlocks.WINDOW_W // 3 then
     self:move(-1)
-  elseif x > Tetris.WINDOW_W * 2 // 3 then
+  elseif x > AcidBlocks.WINDOW_W * 2 // 3 then
     self:move(1)
   else
     self:rotate_piece()
@@ -218,7 +218,7 @@ function Tetris:on_touch(x, y, pressed)
   self:draw()
 end
 
-function Tetris:on_key(code, pressed)
+function AcidBlocks:on_key(code, pressed)
   if not pressed then return end
   if self.game_over then
     self:on_create()
@@ -237,20 +237,20 @@ function Tetris:on_key(code, pressed)
   self:draw()
 end
 
-function Tetris:move(dx)
+function AcidBlocks:move(dx)
   if self:piece_fits(self.px + dx, self.py, self.rotation) then
     self.px = self.px + dx
   end
 end
 
-function Tetris:rotate_piece()
+function AcidBlocks:rotate_piece()
   local next_rotation = (self.rotation + 1) % 4
   if self:piece_fits(self.px, self.py, next_rotation) then
     self.rotation = next_rotation
   end
 end
 
-function Tetris:draw()
+function AcidBlocks:draw()
   if not self:focused() then return end
   -- One frame, shown whole: no flash of the cleared window.
   acid_begin_frame()
@@ -259,21 +259,21 @@ function Tetris:draw()
   self:draw_grid()
   self:draw_panel()
   if self.game_over then
-    acid_draw_text("GAME OVER", Tetris.GRID_X + 4, Tetris.GRID_Y + Tetris.GRID_H // 2 - 4, Tetris.TEXT_COLOR, Tetris.BG_COLOR)
+    acid_draw_text("GAME OVER", AcidBlocks.GRID_X + 4, AcidBlocks.GRID_Y + AcidBlocks.GRID_H // 2 - 4, AcidBlocks.TEXT_COLOR, AcidBlocks.BG_COLOR)
   end
   acid_draw_window_border()
   acid_end_frame()
 end
 
-function Tetris:draw_grid()
-  acid_fill_rect(Tetris.GRID_X, Tetris.GRID_Y, Tetris.GRID_W, Tetris.GRID_H, Tetris.GRID_LINE)
+function AcidBlocks:draw_grid()
+  acid_fill_rect(AcidBlocks.GRID_X, AcidBlocks.GRID_Y, AcidBlocks.GRID_W, AcidBlocks.GRID_H, AcidBlocks.GRID_LINE)
   local y = 0
-  while y < Tetris.ROWS do
+  while y < AcidBlocks.ROWS do
     local x = 0
-    while x < Tetris.COLS do
+    while x < AcidBlocks.COLS do
       local color = self.grid[y + 1][x + 1]
       if color then
-        acid_fill_rect(Tetris.GRID_X + x * Tetris.CELL + 1, Tetris.GRID_Y + y * Tetris.CELL + 1, Tetris.CELL - 1, Tetris.CELL - 1, color)
+        acid_fill_rect(AcidBlocks.GRID_X + x * AcidBlocks.CELL + 1, AcidBlocks.GRID_Y + y * AcidBlocks.CELL + 1, AcidBlocks.CELL - 1, AcidBlocks.CELL - 1, color)
       end
       x = x + 1
     end
@@ -284,21 +284,21 @@ function Tetris:draw_grid()
       local cx = self.px + cell[1]
       local cy = self.py + cell[2]
       if cy >= 0 then
-        local color = Tetris.PIECE_COLORS[piece_index(self.piece_name) + 1]
-        acid_fill_rect(Tetris.GRID_X + cx * Tetris.CELL + 1, Tetris.GRID_Y + cy * Tetris.CELL + 1, Tetris.CELL - 1, Tetris.CELL - 1, color)
+        local color = AcidBlocks.PIECE_COLORS[piece_index(self.piece_name) + 1]
+        acid_fill_rect(AcidBlocks.GRID_X + cx * AcidBlocks.CELL + 1, AcidBlocks.GRID_Y + cy * AcidBlocks.CELL + 1, AcidBlocks.CELL - 1, AcidBlocks.CELL - 1, color)
       end
     end
   end
 end
 
-function Tetris:draw_panel()
-  acid_draw_text("SCORE", Tetris.PANEL_X, Tetris.GRID_Y, Tetris.TEXT_COLOR, Tetris.BG_COLOR)
-  acid_draw_text(tostring(self.score), Tetris.PANEL_X, Tetris.GRID_Y + 10, Tetris.TEXT_COLOR, Tetris.BG_COLOR)
-  acid_draw_text("NEXT", Tetris.PANEL_X, Tetris.GRID_Y + 26, Tetris.TEXT_COLOR, Tetris.BG_COLOR)
+function AcidBlocks:draw_panel()
+  acid_draw_text("SCORE", AcidBlocks.PANEL_X, AcidBlocks.GRID_Y, AcidBlocks.TEXT_COLOR, AcidBlocks.BG_COLOR)
+  acid_draw_text(tostring(self.score), AcidBlocks.PANEL_X, AcidBlocks.GRID_Y + 10, AcidBlocks.TEXT_COLOR, AcidBlocks.BG_COLOR)
+  acid_draw_text("NEXT", AcidBlocks.PANEL_X, AcidBlocks.GRID_Y + 26, AcidBlocks.TEXT_COLOR, AcidBlocks.BG_COLOR)
   for _, cell in ipairs(self:cells_for(self.next_name, 0)) do
-    local color = Tetris.PIECE_COLORS[piece_index(self.next_name) + 1]
-    acid_fill_rect(Tetris.PANEL_X + cell[1] * 6, Tetris.GRID_Y + 36 + cell[2] * 6, 5, 5, color)
+    local color = AcidBlocks.PIECE_COLORS[piece_index(self.next_name) + 1]
+    acid_fill_rect(AcidBlocks.PANEL_X + cell[1] * 6, AcidBlocks.GRID_Y + 36 + cell[2] * 6, 5, 5, color)
   end
 end
 
-Tetris:new():start()
+AcidBlocks:new():start()

@@ -18,7 +18,7 @@ Out of the box you get:
 - Sprite Paint, for pixel art and animated sprites;
 - Acid Tracker, an eight-track tracker for `.trk` songs, with its own audio
   scripting language (`.snd`);
-- games: Tetris, Breakout, Acid Blaster, AcidStorm, Acid Snake, Acid
+- games: Acid Blocks, Breakout, Acid Blaster, AcidStorm, Acid Snake, Acid
   Invaders and Acid Rocks;
 - a little piano, and a spinning 3D demo.
 

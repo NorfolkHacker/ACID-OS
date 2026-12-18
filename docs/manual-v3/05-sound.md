@@ -83,7 +83,7 @@ reserve a voice. Instead, apps agree to use different ones:
 | 0, 1, 2 | AcidStorm, Acid Snake, Acid Invaders and Acid Rocks (a short hit, a bonus, a death) |
 | 2, 3, 4 | Breakout (brick, paddle, game over) |
 | 5 | Piano |
-| 6 | Tetris |
+| 6 | Acid Blocks |
 | **7** | **free** |
 
 The games share voices with each other because a game only plays while its

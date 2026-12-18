@@ -143,7 +143,7 @@ mod tests {
     fn screen_arg_reads_a_preset() {
         assert_eq!(screen_arg(args(&[])), Ok(None));
         assert_eq!(screen_arg(args(&["--screen", "800x600"])), Ok(Some(Screen::SVGA)));
-        assert_eq!(screen_arg(args(&["--app", "tetris", "--screen", "640x360"])), Ok(Some(Screen::WIDE)));
+        assert_eq!(screen_arg(args(&["--app", "acid_blocks", "--screen", "640x360"])), Ok(Some(Screen::WIDE)));
         assert_eq!(screen_arg(args(&["--screen=800x600"])), Ok(Some(Screen::SVGA)));
     }
 
@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn app_arg_finds_the_name_after_the_flag() {
-        assert_eq!(app_arg(args(&["--app", "tetris"])), Some("tetris".into()));
+        assert_eq!(app_arg(args(&["--app", "acid_blocks"])), Some("acid_blocks".into()));
         assert_eq!(app_arg(args(&["-x", "--app", "piano"])), Some("piano".into()));
         assert_eq!(app_arg(args(&[])), None);
         assert_eq!(app_arg(args(&["--app"])), None, "a flag with no name is ignored");
@@ -167,7 +167,7 @@ mod tests {
     fn data_arg_names_the_user_folder() {
         assert_eq!(data_arg(args(&["--data", "/tmp/a"])), Ok(Some("/tmp/a".into())));
         assert_eq!(data_arg(args(&["--screen", "640x480", "--data=b"])), Ok(Some("b".into())));
-        assert_eq!(data_arg(args(&["--app", "tetris"])), Ok(None));
+        assert_eq!(data_arg(args(&["--app", "acid_blocks"])), Ok(None));
         assert!(data_arg(args(&["--data"])).is_err());
         assert!(data_arg(args(&["--data="])).is_err());
     }
