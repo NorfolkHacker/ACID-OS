@@ -2,15 +2,14 @@
 
 Acid OS is a tiny operating system with a desktop, a handful of apps and
 some games, written in Rust. Right now it runs in a window on Linux and
-Windows, so you can try it without flashing anything. The long-term plan is to run it on
-microcontrollers and small single-board computers too.
+Windows, so you can try it without flashing anything. The long-term plan is
+to run it on microcontrollers and small single-board computers too.
 
 Apps are written in Lua. Each one gets its own window and runs separately
 from the others, so a buggy app can't take the rest of the system down with
-it. You can also write apps (called "carts") in Rust or anything else that
-compiles to WebAssembly. Those run in a stricter sandbox, with limits on how
-much memory and CPU they can use. Every cart's window has an amber border the
-system draws, so a cart can't pass itself off as part of the OS.
+it. Apps you install yourself are called **carts**, written in Lua or in
+anything that compiles to WebAssembly. Carts are sandboxed, and their windows
+get an amber border so they can't pose as part of the OS.
 
 Out of the box you get:
 
@@ -19,7 +18,9 @@ Out of the box you get:
 - Sprite Paint, for pixel art and animated sprites;
 - Acid Tracker, an eight-track tracker for `.trk` songs, with its own audio
   scripting language (`.snd`);
-- Tetris, Breakout, Acid Blaster, a little piano, and a spinning 3D demo.
+- games: Tetris, Breakout, Acid Blaster, AcidStorm, Acid Snake, Acid
+  Invaders and Acid Rocks;
+- a little piano, and a spinning 3D demo.
 
 ## Getting started
 
@@ -75,5 +76,6 @@ tests check, read
 
 ## License
 
-Acid OS is MIT licensed (see [`LICENSE`](LICENSE)). The bitmap font comes
-under a BSD license; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+Acid OS is MIT licensed (see [`LICENSE`](LICENSE)). The bitmap font is under
+a BSD license, and the bundled Lua under MIT; see
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

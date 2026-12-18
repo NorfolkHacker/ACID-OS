@@ -759,17 +759,15 @@ A few other doors a runaway script might try are also closed:
   replaced by `?`, and cut to 1,000 characters.
 - `acid_fs_read` refuses a file over 32 MB with `nil, "too big"`.
 
-A **WASM** cart has different limits: fuel and linear-memory pages, rather than
-Lua memory and a clock. See [chapter 10](10-wasm-carts.md).
+A **WASM** cart has different limits: fuel, a one-second clock per callback and
+a cap on linear-memory pages, rather than a Lua memory limit. See
+[chapter 10](10-wasm-carts.md).
 
 ## 7.12 What a cart is refused
 
-Everything above applies to cart-level apps too, apart from the exceptions
-below. Each refusal fails cleanly: the call returns its failure value and the
-app carries on.
-
-A cart-level window is also drawn with an amber border by the system, over
-its own, so the user can tell it from a system window
+Everything above applies to carts too, except for these. Each refusal fails
+cleanly: the call returns its failure value and the app carries on. A cart's
+window also gets the amber border
 ([§2.6](02-apps-and-manifests.md#how-a-cart-window-looks)).
 
 | Call | Cart-level behaviour |
@@ -778,16 +776,12 @@ its own, so the user can tell it from a system window
 | `acid_fs_rename` | both ends must be under `v3/fsroot/Home/`; otherwise `nil, "read only"` |
 | `acid_launcher_register` | returns `false` |
 | `acid_spawn_app` | returns `false` unless the path starts with `v3/apps/` |
-| `acid_launcher_spawn`, `acid_spawn_app` | return `false` for a single-instance app that is already open; its window is not raised or focused |
-| `acid_launcher_spawn`, `acid_spawn_app` | the app they start runs cart-level, even one that would otherwise be built-in |
-| `acid_launcher_spawn`, `acid_spawn_app` | return `false` while 4 or more cart-level windows are open (the cart's own included); nothing is started |
-| `acid_launcher_spawn`, `acid_spawn_app` | return `false` once the cart's own window has been closed, even if the cart is still running |
-| `acid_launcher_spawn`, `acid_spawn_app` | if the cart didn't have focus, focus goes back to the window that had it |
-| `acid_spawn_app` | a width or height below 80×48 is raised to it, so the window is big enough to close |
+| `acid_launcher_spawn`, `acid_spawn_app` | the new app runs cart-level. They return `false`, starting nothing, if the app is single-instance and already open, if 4 cart windows are open, or if the cart's own window has closed. A cart without focus can't give it to the new window |
+| `acid_spawn_app` | sizes below 80×48 are raised to it, so the window can be closed |
 | `acid_cart_roots`, `acid_cart_list`, `acid_cart_stat`, `acid_cart_read` | `nil, "not allowed"` |
 | `acid_close_window` | returns `false` |
 | `acid_restart` | returns `false` |
-| `acid_activate_window` | does nothing unless the index is the cart's own window and that window already has focus, so a cart can't take focus and read keys typed elsewhere |
+| `acid_activate_window` | does nothing unless it's the cart's own window and that already has focus, so a cart can't grab keys typed elsewhere |
 | `acid_overlay_open` | returns `false`, so a cart can never hold the full-screen overlay |
 | `acid_set_font_scale` | does nothing: the font size is the user's setting |
 

@@ -234,11 +234,12 @@ Installing a cart writes `v3/apps/<slug>.lua`, plus a generated
 `v3/apps/<slug>.app.toml` that includes `source = cart`. (The slug is the
 installed file's base name; see below.) Both land in your user folder's
 `apps/`, which Acid OS shows as part of `v3/apps`, so upgrades leave them
-alone ([§1.1](01-getting-started.md#where-your-files-are-kept)). A cart whose header says
-`-- category: game` also gets `category = game`, so it shows in the File
-Manager's **Games** folder; any other cart shows in **Apps**. A header saying
-`-- menu: false` gets `menu = false`, so the cart stays out of the Menu. There's a sample at
-`v3/carts/hello_acid.cart`, and `v3/carts/README.txt` describes the format.
+alone ([§1.1](01-getting-started.md#where-your-files-are-kept)). A cart whose
+header says `-- category: game` also gets `category = game`, so it shows in the
+File Manager's **Games** folder; any other cart shows in **Apps**. A header
+saying `-- menu: false` gets `menu = false`, so the cart stays out of the Menu.
+There's a sample at `v3/carts/hello_acid.cart`, and `v3/carts/README.txt`
+describes the format.
 The sample ships already installed, as Hello Acid. Its manifest says
 `menu = false`, so open it from File Manager (**Apps** → Hello Acid).
 Installing the sample again writes a fresh manifest without that line, and it
@@ -287,10 +288,8 @@ with no manifest at all, such as `desktop.lua`. Load Cart's confirm screen says
 "REFUSED: <slug> is a built-in app". If the install is attempted anyway, it
 reports "that slot belongs to a built-in app".
 
-If the cart's *display name* matches an app that's already registered, Load
-Cart warns you before installing. That's because Terminal's `run` launches the
-first case-insensitive match in registry order, which might not be the one you
-expect.
+Nor can a cart take the name of an installed app (in any case), so it can't
+pose as, say, Config. Load Cart says "another app already has that name".
 
 An installed cart joins the Menu at the **next boot**. Until then, Load Cart's
 own **RUN** button starts it straight away.
@@ -305,9 +304,6 @@ That's a real fence, but it limits what a cart can *reach*, not what it can
 draw or play in its own window. The header checks stop a *badly formed* cart.
 The cart-level rules limit a *hostile* one. Even so, read a cart before you
 install it.
-
-An installed cart also shows up as a new untracked file in `git status`.
-Commit it or delete it like any other file.
 
 ## 2.6 Built-in and cart-level apps
 
@@ -347,15 +343,10 @@ File Manager, Terminal's `run`, Load Cart's RUN, or `--app`.
 
 ### How a cart window looks
 
-The compositor draws a 1 px **amber border** (`THEME_CART`, `0xC8902A`) on
-every cart-level window, the same shape as the standard green window border,
-over whatever the cart drew. A cart can't draw over it or turn it off, so the
-user can always tell a cart from a system window, however convincing its
-contents. Built-in windows keep the border they draw themselves.
-
-A cart still calls `acid_draw_window_border()` as any app does: the amber
-border simply replaces it on screen. Don't draw anything you need the user to
-see on your window's outermost pixels.
+The system draws an **amber border** (`THEME_CART`, `0xC8902A`) over every
+cart window's own green one, so the user can always tell a cart from a system
+window. A cart can't cover or remove it. Keep anything important off your
+window's outermost pixels.
 
 ### Limits
 
@@ -376,45 +367,10 @@ WASM carts have different limits ([chapter 10](10-wasm-carts.md)).
 
 ### What a cart is refused
 
-Every refusal fails cleanly: the call returns its failure value and your app
-carries on.
-
-| Call | Cart-level behaviour |
-|---|---|
-| `acid_fs_write`, `acid_fs_delete` | allowed only under `v3/fsroot/Home/`; otherwise `nil, "read only"` |
-| `acid_fs_rename` | both ends must be under `v3/fsroot/Home/`; otherwise `nil, "read only"` |
-| `acid_launcher_register` | returns `false` |
-| `acid_spawn_app` | returns `false` unless the path starts with `v3/apps/` |
-| `acid_launcher_spawn`, `acid_spawn_app` | return `false` for a single-instance app that is already open; its window is not raised or focused |
-| `acid_launcher_spawn`, `acid_spawn_app` | the app they start runs cart-level, even one that would otherwise be built-in |
-| `acid_launcher_spawn`, `acid_spawn_app` | return `false` while 4 or more cart-level windows are open (the cart's own included); nothing is started |
-| `acid_launcher_spawn`, `acid_spawn_app` | return `false` once the cart's own window has been closed, even if the cart is still running |
-| `acid_cart_roots`, `acid_cart_list`, `acid_cart_stat`, `acid_cart_read` | `nil, "not allowed"` |
-| `acid_close_window` | returns `false` |
-| `acid_launcher_spawn`, `acid_spawn_app` | if the cart didn't have focus, focus goes back to the window that had it |
-| `acid_spawn_app` | a width or height below 80×48 is raised to it, so the window is big enough to close |
-| `acid_activate_window` | does nothing unless the index is the cart's own window and that window already has focus |
-| `acid_overlay_open` | returns `false`, so a cart can never hold the full-screen overlay |
-| `acid_set_font_scale` | does nothing: the font size is the user's setting |
-
-A cart's window also always shows the amber cart border (above).
-
-The ordinary path checks ([§7](07-system-apis.md)) still apply first.
-
-Everything else works for a cart exactly as it does for a built-in app,
-including:
-
-- reading files
-- drawing and sound
-- its own window
-- launching installed apps that aren't already open with `acid_spawn_app`
-  (they run cart-level, and only while fewer than 4 cart-level windows are
-  open)
-- `acid_set_volume` and `acid_set_wallpaper_enabled`
-
-`acid_close_window` always returning `false` costs a cart nothing. No app can
-close its own window with it anyway: an app closes its window by ending its
-run loop (`self:quit()`, [§3.4](03-app-lifecycle.md#34-focus-titles-and-quitting)).
+A cart can write only under `v3/fsroot/Home/`, can't touch other apps'
+windows or take focus from them, and can't use the system calls meant for
+built-in apps. [§7.12](07-system-apis.md#712-what-a-cart-is-refused) lists
+every rule.
 
 ## 2.7 WASM carts
 

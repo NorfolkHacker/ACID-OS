@@ -312,8 +312,7 @@ cuts the four rounded corners.
 **Make this the last call in your redraw.** Your content sits on exactly these
 pixels, so anything drawn afterwards would cover the border.
 
-**Cart:** on screen, the system draws an amber border in the same place over
-this one, so a cart window can always be told from a system window
+**Cart:** the system draws its amber border over this one
 ([§2.6](02-apps-and-manifests.md#how-a-cart-window-looks)).
 
 ### `acid_draw_window_frame`

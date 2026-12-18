@@ -1,8 +1,7 @@
 # Installing and running Acid OS
 
 Acid OS runs in a window on **Linux** and on **Windows 10 and 11** (64-bit;
-Windows 10 version 1607 or later).
-You build it from source with Rust. That takes a few minutes the first time
+Windows 10 version 1607 or later). You build it from source with Rust. That takes a few minutes the first time
 and needs no administrator rights apart from installing the tools.
 
 - [1. Install the tools](#1-install-the-tools)
@@ -132,8 +131,8 @@ minutes. Later runs start in seconds. Leave out `--release` for a faster
 build that runs more slowly; it's handy while you're changing the code.
 
 Acid OS opens on a **screen-size picker**: 640×480 (the default), 640×360,
-800×600 or 1024×600. Pick one with the arrow keys and Enter or a click, or wait three
-seconds for the default. Then the desktop appears.
+800×600 or 1024×600. Pick one with the arrow keys and Enter or a click, or
+wait three seconds for the default. Then the desktop appears.
 
 - Open apps from the **Menu** at the top left.
 - Games, demos, Sprite Paint and Acid Tracker open from the **File Manager**'s
@@ -206,10 +205,8 @@ for `.cart` and `.wasm` files in these folders:
 Make the `carts` folder in your home folder if you want to use it. Installed
 carts go in your user folder's `apps`, so upgrading never removes them.
 
-**A cart's window has an amber border.** The system's own windows have green
-ones. Acid OS draws the amber border itself, over whatever the cart draws, so
-a cart can't hide it or make itself look like a system window. If a window
-with an amber border asks for something, a password say, it is a cart asking,
+**Cart windows have an amber border**, system windows a green one. A cart
+can't change its border, so an amber window asking for a password is a cart,
 not Acid OS.
 
 ## 7. Upgrading
@@ -252,8 +249,8 @@ Then:
 cargo test --manifest-path v3/Cargo.toml --workspace
 ```
 
-On Windows, a few tests about symbolic links are skipped, because they need
-Linux.
+On Windows, a few tests about symbolic links, pipes and file permissions are
+skipped, because they need Linux.
 
 ## 10. Building WebAssembly carts
 
