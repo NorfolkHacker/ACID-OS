@@ -29,9 +29,21 @@ pub enum UserEvent {
     Frame,
 }
 
+/// The pointer as the kernel will next see it. The kernel samples it once a
+/// tick, so a press and release between two samples (a quick touchpad tap)
+/// would be missed: a press is held until a sample has seen it.
+#[derive(Default)]
+struct Touch {
+    state: TouchState,
+    /// Pressed, and no sample has seen it yet.
+    press_unseen: bool,
+    /// Released before the press was seen: release after the next sample.
+    release_pending: bool,
+}
+
 #[derive(Default)]
 pub struct HostedInput {
-    touch: Mutex<TouchState>,
+    touch: Mutex<Touch>,
     keys: Mutex<VecDeque<KeyEvent>>,
     quit: AtomicBool,
 }
@@ -39,12 +51,21 @@ pub struct HostedInput {
 impl HostedInput {
     pub fn set_position(&self, x: i32, y: i32) {
         let mut t = self.touch.lock().unwrap();
-        t.x = x;
-        t.y = y;
+        t.state.x = x;
+        t.state.y = y;
     }
 
     pub fn set_pressed(&self, pressed: bool) {
-        self.touch.lock().unwrap().pressed = pressed;
+        let mut t = self.touch.lock().unwrap();
+        if pressed {
+            t.state.pressed = true;
+            t.press_unseen = true;
+            t.release_pending = false;
+        } else if t.press_unseen {
+            t.release_pending = true;
+        } else {
+            t.state.pressed = false;
+        }
     }
 
     /// Queues a press or release. A full queue drops presses, but keeps
@@ -65,7 +86,14 @@ impl HostedInput {
 
 impl Input for HostedInput {
     fn poll_touch(&self) -> TouchState {
-        *self.touch.lock().unwrap()
+        let mut t = self.touch.lock().unwrap();
+        let seen = t.state;
+        t.press_unseen = false;
+        if t.release_pending {
+            t.release_pending = false;
+            t.state.pressed = false;
+        }
+        seen
     }
 
     fn poll_key(&self) -> Option<KeyEvent> {
@@ -239,6 +267,23 @@ mod tests {
         input.set_position(10, 20);
         input.set_pressed(true);
         assert_eq!(input.poll_touch(), TouchState { x: 10, y: 20, pressed: true });
+    }
+
+    /// A click shorter than one tick is still seen: pressed on the next
+    /// sample, released on the one after.
+    #[test]
+    fn a_click_between_two_samples_is_not_lost() {
+        let input = HostedInput::default();
+        input.set_position(5, 6);
+        input.set_pressed(true);
+        input.set_pressed(false);
+        assert_eq!(input.poll_touch(), TouchState { x: 5, y: 6, pressed: true });
+        assert_eq!(input.poll_touch(), TouchState { x: 5, y: 6, pressed: false });
+        // A held press releases as normal once it has been seen.
+        input.set_pressed(true);
+        assert!(input.poll_touch().pressed);
+        input.set_pressed(false);
+        assert!(!input.poll_touch().pressed);
     }
 
     #[test]

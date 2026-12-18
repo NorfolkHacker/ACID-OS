@@ -289,7 +289,7 @@ with no manifest at all, such as `desktop.lua`. Load Cart's confirm screen says
 reports "that slot belongs to a built-in app".
 
 Nor can a cart take the name of an installed app (in any case), so it can't
-pose as, say, Config. Load Cart says "another app already has that name".
+pose as, say, Config. Load Cart marks it REFUSED and offers only BACK.
 
 An installed cart joins the Menu at the **next boot**. Until then, Load Cart's
 own **RUN** button starts it straight away.

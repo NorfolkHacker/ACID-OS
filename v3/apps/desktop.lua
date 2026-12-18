@@ -130,7 +130,20 @@ function DesktopApp:on_idle()
   -- repainting the whole strip 5 times a second with identical content
   -- flickers. The dropdown never goes stale on its own (it's a fixed
   -- table, not live window state), so it never needs this.
-  if self.mode == "launcher" then return end
+  if self.mode == "launcher" then
+    -- A tap below the dropdown's rows lands on the window there, which
+    -- comes to the front over the dropdown. Desktop never sees that tap,
+    -- so close the menu here once another window has focus; otherwise it
+    -- stays open out of sight and the next Menu tap only closes it.
+    for _, entry in ipairs(self:active_windows()) do
+      if entry[2][6] then
+        self:close_menu()
+        self:redraw_if_changed()
+        return
+      end
+    end
+    return
+  end
   self:redraw_if_changed()
 end
 

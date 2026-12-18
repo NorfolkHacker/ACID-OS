@@ -141,9 +141,12 @@ group("name clash: a cart claiming an installed app's name")
 eq(app.status, "fresh", "its own slot is free, so the install itself is allowed")
 eq(app.name_clash, "v3/apps/hello.lua",
    "but the confirm screen knows whose name it is taking")
+eq(app:footer_buttons(), { "BACK" }, "and offers only BACK, not INSTALL")
+TEXTS = {}
 app:install()
 eq({ app.message, FS["v3/apps/impostor.lua"] }, { "another app already has that name", nil },
    "and installing under another app's name is refused")
+eq(has(TEXTS, "another app already has that name"), true, "with the whole message on screen")
 
 select_cart("hello.cart")
 eq(app.name_clash, nil, "reinstalling a cart does not collide with itself")

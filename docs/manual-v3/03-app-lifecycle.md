@@ -477,7 +477,8 @@ event, not through `quit`.
 This is the most common bug in Acid OS apps.
 
 While a touch is held down, you get `pressed == true` on **every tick**, not
-once per press. So anything that *does* something on a press needs to happen
+once per press. A tap shorter than a tick still arrives, as one press and one
+release. So anything that *does* something on a press needs to happen
 once per *hold*, not once per event. "Debouncing" just means filtering out
 those repeats:
 

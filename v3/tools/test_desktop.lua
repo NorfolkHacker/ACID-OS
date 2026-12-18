@@ -8,6 +8,12 @@ local G = GAME
 
 local function tap(x, y) G:on_touch(x, y, false); G:on_touch(x, y, true) end
 
+-- Activating a window gives it focus, as the kernel does.
+function acid_activate_window(i)
+  CALLS[#CALLS + 1] = { "activate", i }
+  for j, w in pairs(WINDOWS) do w[6] = (j == i) end
+end
+
 group("discovery")
 eq(#LAUNCHER, 0, "an unreadable apps directory leaves the launcher empty")
 FS["v3/apps"] = { "zeta.app.toml", "about.app.toml", "about.lua", "bad.app.toml", "huge.app.toml", "game.app.toml", "lib" }
@@ -97,6 +103,14 @@ DRAW_CALLS = 0
 TIME[5] = 7
 G:on_idle()
 eq(DRAW_CALLS, 0, "idle never redraws while the dropdown is open")
+eq(G.mode, "launcher", "and leaves it open while desktop has focus")
+-- A tap on a window below the dropdown goes to that window, not desktop.
+WINDOWS[0][6] = false
+WINDOWS[1][6] = true
+CALLS = {}
+G:on_idle()
+eq(G.mode, "windows", "another window taking focus closes the dropdown")
+eq(CALLS[1], { "to_back" }, "and desktop goes back behind it")
 
 group("names")
 eq(G:short_name("v3/apps/acid_blaster.lua"), "acid_bla", "taskbar names lose dir and extension, cut to 8")

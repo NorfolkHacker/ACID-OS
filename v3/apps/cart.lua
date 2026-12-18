@@ -411,9 +411,15 @@ function CartApp:redraw()
   acid_draw_window_border()
 end
 
+-- A message (a refusal or an error) takes the header's place until the
+-- next action clears it: the header is the one strip as wide as the window.
 function CartApp:draw_header(label)
   acid_fill_rect(0, TITLE_BAR_H, WINDOW_W, HEADER_H, PANEL_COLOR)
-  acid_draw_text(label:sub(1, 46), 2, TITLE_BAR_H + 2, MUTED_COLOR, PANEL_COLOR)
+  if self.message ~= nil then
+    acid_draw_text(self.message:sub(1, 49), 2, TITLE_BAR_H + 2, ALERT_COLOR, PANEL_COLOR)
+  else
+    acid_draw_text(label:sub(1, 49), 2, TITLE_BAR_H + 2, MUTED_COLOR, PANEL_COLOR)
+  end
 end
 
 function CartApp:draw_list(label, count, buttons)
@@ -504,17 +510,18 @@ function CartApp:draw_confirm()
   y = self:draw_field(y, "from", spec.source)
   y = self:draw_field(y, "into", spec.script_path)
   acid_fill_rect(0, y, WINDOW_W, ROW_H, BG_COLOR)
-  acid_draw_text(self:status_text():sub(1, 46), 2, y + 2, self:status_color(), BG_COLOR)
-  if self.name_clash ~= nil then
-    y = y + ROW_H
-    acid_fill_rect(0, y, WINDOW_W, ROW_H, BG_COLOR)
-    acid_draw_text(("name already answers to " .. self.name_clash):sub(1, 46), 2, y + 2, ALERT_COLOR, BG_COLOR)
-  end
-  if self.status == "protected" then
-    self:draw_footer({ "BACK" })
+  if self.name_clash ~= nil and self.status ~= "protected" then
+    acid_draw_text(("REFUSED: name taken by " .. self.name_clash):sub(1, 46), 2, y + 2, ALERT_COLOR, BG_COLOR)
   else
-    self:draw_footer({ self:confirm_label(), "BACK" })
+    acid_draw_text(self:status_text():sub(1, 46), 2, y + 2, self:status_color(), BG_COLOR)
   end
+  self:draw_footer(self:footer_buttons())
+end
+
+-- Refused outright: a built-in app's slot, or another app's name. The
+-- confirm screen then offers only BACK.
+function CartApp:refused()
+  return self.status == "protected" or self.name_clash ~= nil
 end
 
 function CartApp:draw_field(y, label, value)
@@ -568,8 +575,6 @@ function CartApp:draw_footer(buttons)
     acid_draw_text(buttons[i + 1], x + 4, y + 4 + BTN_H // 2 - 4, HARD_COLOR, SEL_BG)
     i = i + 1
   end
-  if self.message == nil then return end
-  acid_draw_text(self.message:sub(1, 24), self:button_x(#buttons) + 4, y + 8, ALERT_COLOR, PANEL_COLOR)
 end
 
 function CartApp:footer_y()
@@ -599,7 +604,7 @@ function CartApp:footer_buttons()
   elseif self.screen == "browse" then
     return { "OPEN", "CARDS" }
   elseif self.screen == "confirm" then
-    if self.status == "protected" then return { "BACK" } end
+    if self:refused() then return { "BACK" } end
     return { self:confirm_label(), "BACK" }
   elseif self.screen == "done" then
     return { "RUN", "CARDS" }

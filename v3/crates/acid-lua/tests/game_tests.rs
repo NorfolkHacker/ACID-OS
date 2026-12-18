@@ -247,7 +247,7 @@ fn sysmon() {
 
 #[test]
 fn desktop() {
-    run_suite(&["v3/tools/game_test_env.lua", "v3/apps/desktop.lua", "v3/tools/test_desktop.lua"], 27);
+    run_suite(&["v3/tools/game_test_env.lua", "v3/apps/desktop.lua", "v3/tools/test_desktop.lua"], 30);
 }
 
 #[test]
@@ -323,7 +323,7 @@ fn cartfile() {
 
 #[test]
 fn cart_install() {
-    run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_cart_install.lua"]), 80);
+    run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_cart_install.lua"]), 82);
 }
 
 #[test]
