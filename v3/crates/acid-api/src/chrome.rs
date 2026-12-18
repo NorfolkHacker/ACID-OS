@@ -2,14 +2,28 @@
 //! dot at (w - 8, 8), a 1 px THEME_HARD border, and r = 3 rounded corners.
 
 use acid_gfx::Canvas;
-use acid_kernel::layout::{CLOSE_BTN_MARGIN, CLOSE_BTN_R, TITLE_BAR_H};
+use acid_kernel::layout::{title_text_y, CLOSE_BTN_MARGIN, CLOSE_BTN_R, TITLE_BAR_H};
 use acid_kernel::theme::{THEME_BG, THEME_HARD, THEME_PANEL, THEME_TEXT};
 
 const CORNER_RADIUS: i32 = 3;
 
-pub(crate) fn draw_window_frame(c: &mut Canvas, w: i32, title: &str) {
+/// At `scale` 2 the title is Large text, cut short so it never runs under
+/// the close dot, with no background so the bar's own colour shows round it.
+pub(crate) fn draw_window_frame(c: &mut Canvas, w: i32, title: &str, scale: i32) {
     c.fill_rect(0, 0, w, TITLE_BAR_H, THEME_PANEL);
-    c.draw_text(4, (TITLE_BAR_H - 8) / 2, title, THEME_TEXT, THEME_PANEL);
+    if scale >= 2 {
+        let room = w - CLOSE_BTN_MARGIN - CLOSE_BTN_R - 4 - 4;
+        let fits = (room / (acid_gfx::font::CHAR_W * 2)).max(0) as usize;
+        let end = title.char_indices().nth(fits).map_or(title.len(), |(i, _)| i);
+        // Drawn on a strip as tall as the bar, so a descender's last row
+        // (g, p, y) is cut off rather than spilling into the app's area.
+        let mut bar = Canvas::new(w.max(1), TITLE_BAR_H);
+        bar.fill_rect(0, 0, w, TITLE_BAR_H, THEME_PANEL);
+        bar.draw_text_scaled(4, title_text_y(2), &title[..end], THEME_TEXT, THEME_TEXT, 2);
+        c.blit(&bar, 0, 0);
+    } else {
+        c.draw_text(4, title_text_y(1), title, THEME_TEXT, THEME_PANEL);
+    }
     c.fill_circle(w - CLOSE_BTN_MARGIN, TITLE_BAR_H / 2, CLOSE_BTN_R, THEME_HARD);
 }
 

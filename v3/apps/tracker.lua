@@ -468,9 +468,15 @@ function TrackerApp:status_text()
   local pos = self.play_pos or { E.order, E.row }
   local ins = E.song.instruments[E.inst]
   local tag = self.playing and "  [PLAY]" or (E.edit and "  [EDIT]" or "")
-  return string.format("ORD %02X/%02X  PAT %02X  ROW %02X/%02X  SPD %d  OCT %d  INS %02X %s%s",
+  local text = string.format("ORD %02X/%02X  PAT %02X  ROW %02X/%02X  SPD %d  OCT %d  INS %02X %s",
     pos[1], E:order_count() - 1, E:pattern_num(), pos[2], E:length() - 1, E.song.speed, E.octave, E.inst,
-    ins and ins.name:sub(1, 10) or "--", tag)
+    ins and ins.name:sub(1, 10) or "--")
+  local cols = self.L.text_cols
+  if #text + #tag <= cols then return text .. tag end
+  -- Too wide (Large text, a narrow window): single spaces, then the
+  -- instrument's name cut short, so [EDIT] or [PLAY] always shows.
+  text, tag = text:gsub("  ", " "), tag:sub(2)
+  return text:sub(1, math.max(0, cols - #tag)) .. tag
 end
 
 function TrackerApp:message_text()

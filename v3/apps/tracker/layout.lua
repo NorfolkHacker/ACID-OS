@@ -2,13 +2,13 @@
 -- the status line, track headings, the pattern grid, the tracks' scroll
 -- bar, the orders panel, the instrument panel and the message / command
 -- line. Eight tracks don't fit a small window, so the grid shows as many
--- as fit (`visible`) and scrolls sideways. Text is always 6x8 (the app
--- isn't font-scalable).
+-- as fit (`visible`) and scrolls sideways. Text is the system font's size:
+-- 6x8, or 12x16 at Large, where fewer tracks and rows fit.
 
 TrkLayout = {}
 TrkLayout.TITLE_H = 16
-TrkLayout.CH_W, TrkLayout.CH_H = 6, 8
-TrkLayout.ROW_H = 10             -- grid rows only: 8 px text with a gap, so rows don't touch
+TrkLayout.CH_W, TrkLayout.CH_H = acid_font_size()
+TrkLayout.ROW_H = TrkLayout.CH_H + 2   -- grid rows only: text with a gap, so rows don't touch
 TrkLayout.MARGIN = 4
 TrkLayout.CELL_CHARS = 11        -- "C-4 01 4 22"
 TrkLayout.COL_CHARS = 12         -- a cell and a gap

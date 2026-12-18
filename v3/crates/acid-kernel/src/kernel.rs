@@ -43,6 +43,9 @@ pub struct AppContext {
     pub cart: bool,
     /// The scale this app's text draws at (1 or 2), fixed at spawn.
     pub font_scale: i32,
+    /// The scale its title bar text draws at: Config's font size when it
+    /// opened, for every window (the title bar itself stays TITLE_BAR_H).
+    pub chrome_scale: i32,
 }
 
 /// What an app's own manifest says about it, from one read.
@@ -218,15 +221,16 @@ fn cart_border(fb: &mut Canvas, x: i32, y: i32, w: i32, h: i32) {
 /// Over the title bar of a window whose close dot is waiting for a second
 /// press, leaving the dot itself showing. The system draws it, so an app
 /// can't hide it or fake it on another app's window.
-fn unsaved_warning(fb: &mut Canvas, x: i32, y: i32, w: i32) {
+fn unsaved_warning(fb: &mut Canvas, x: i32, y: i32, w: i32, scale: i32) {
+    let s = scale.clamp(1, 2);
     let bar_w = w - CLOSE_BTN_MARGIN - CLOSE_BTN_R - 3;
     if bar_w <= 2 {
         return;
     }
     fb.fill_rect(x + 1, y + 1, bar_w - 1, TITLE_BAR_H - 2, THEME_VIOLET);
-    let fits = ((bar_w - 4) / acid_gfx::font::CHAR_W).max(0) as usize;
+    let fits = ((bar_w - 4) / (acid_gfx::font::CHAR_W * s)).max(0) as usize;
     let text = if fits >= 20 { "UNSAVED: CLOSE AGAIN" } else { "UNSAVED" };
-    fb.draw_text(x + 4, y + 4, &text[..text.len().min(fits)], THEME_BG, THEME_VIOLET);
+    fb.draw_text_scaled(x + 4, y + crate::layout::title_text_y(s), &text[..text.len().min(fits)], THEME_BG, THEME_VIOLET, s);
 }
 
 impl Kernel {
@@ -323,6 +327,7 @@ impl Kernel {
         );
         win.cart = cart;
         win.font_scale = scale;
+        win.chrome_scale = self.font_scale();
         if flags.resizable {
             win.resizable = true;
             let given_w = if flags.min_w > 0 { flags.min_w } else { RESIZE_MIN_W };
@@ -356,6 +361,7 @@ impl Kernel {
             h,
             cart,
             font_scale: scale,
+            chrome_scale: self.font_scale(),
         };
         let kernel = self.clone();
         let body = Box::new(move || {
@@ -455,6 +461,11 @@ impl Kernel {
         self.state.lock().router.desktop = task;
     }
 
+    /// The desktop's task, set at boot.
+    pub fn desktop_task(&self) -> Option<TaskId> {
+        self.state.lock().router.desktop
+    }
+
     pub fn activate_window(&self, task: TaskId) {
         router::activate_window(&mut self.state.lock(), task, &self.dirty);
     }
@@ -494,7 +505,7 @@ impl Kernel {
     /// window list is copied out under the kernel lock and the canvases
     /// are blitted after it is released.
     pub fn composite_frame(&self) {
-        type Layer = (Arc<Mutex<Canvas>>, i32, i32, bool, i32, i32, bool, bool);
+        type Layer = (Arc<Mutex<Canvas>>, i32, i32, bool, i32, i32, bool, Option<i32>);
         let (layers, outline): (Vec<Layer>, _) = {
             let st = self.state.lock();
             let armed = st.router.close_armed();
@@ -502,7 +513,7 @@ impl Kernel {
                 .windows
                 .in_z_order()
                 .iter()
-                .map(|w| (w.canvas.clone(), w.x, w.y, w.resizable, w.w, w.h, w.cart, armed == Some(w.task)))
+                .map(|w| (w.canvas.clone(), w.x, w.y, w.resizable, w.w, w.h, w.cart, (armed == Some(w.task)).then_some(w.chrome_scale)))
                 .collect();
             (layers, st.resize_outline())
         };
@@ -514,8 +525,8 @@ impl Kernel {
         }
         for (canvas, x, y, resizable, w, h, cart, armed) in layers {
             fb.blit(&canvas.lock(), x, y);
-            if armed {
-                unsaved_warning(&mut fb, x, y, w);
+            if let Some(scale) = armed {
+                unsaved_warning(&mut fb, x, y, w, scale);
             }
             if cart {
                 cart_border(&mut fb, x, y, w, h);
@@ -875,6 +886,22 @@ mod tests {
         assert_eq!(at(292, 38), rgb565(THEME_HARD), "but the close dot still shows");
         assert_eq!(at(150, 80), rgb565(THEME_HARD), "and the window body is the app's");
         assert_eq!(k.with_state(|st| st.windows.count()), 1, "nothing closed yet");
+    }
+
+    #[test]
+    fn the_unsaved_warning_is_large_on_a_window_opened_at_large() {
+        let (p, k, rx) = setup();
+        k.set_font_scale(2);
+        k.spawn_app(SpawnRequest { script_path: "v3/apps/about.lua".into(), x: 100, y: 30, w: 200, h: 100, closable: true, arg: None, libs: None, force_cart: false }).unwrap();
+        let app = recv(&rx);
+        k.set_unsaved(app.task, true);
+        let press = |pressed| k.with_state(|st| router::poll(st, None, acid_platform::TouchState { x: 292, y: 38, pressed }, &k.dirty));
+        press(true);
+        press(false);
+        k.composite_frame();
+        let frame = p.display.last_frame().unwrap();
+        let ink: Vec<i32> = (30..46).filter(|&y| (100..280).any(|x| frame[(y * 640 + x) as usize] == rgb565(THEME_BG))).collect();
+        assert_eq!((ink.first(), ink.last()), (Some(&31), Some(&44)), "16 px text in the 16 px bar");
     }
 
     #[test]

@@ -121,3 +121,43 @@ FS["v3/apps/wasmy.app.toml"] = "name = Wasmy\nw = 90\nh = 70\nruntime = wasm\nso
 LAUNCHER = {}
 G:register_launchable("v3/apps/wasmy.app.toml")
 eq(LAUNCHER[1], { "v3/apps/wasmy.wasm", "Wasmy", 90, 70, false, "" }, "a runtime = wasm manifest registers its .wasm")
+
+group("large font")
+-- Config's font size reaches the desktop at once: acid_font_size follows it.
+WINDOWS = {}
+WINDOWS[0] = { "v3/apps/desktop.lua", 0, 0, 640, 204, false }
+for i = 1, 5 do WINDOWS[i] = { "v3/apps/app" .. i .. ".lua", 40, 40, 100, 100, i == 1 } end
+G.mode = "windows"
+FONT_W, FONT_H = 12, 16
+TEXT_AT, RECTS, CALLS = {}, {}, {}
+G:on_idle()
+eq(G.BUTTON_W, 104, "Large taskbar buttons are wider")
+eq(G.MAX_TASKBAR_SLOTS, 3, "so three windows fit beside Menu and the clock at 640")
+WIN_W, WIN_H = 640, 24
+local ok_fit, what = drawn_inside_window()
+ok(ok_fit, "everything drawn fits the strip: " .. tostring(what))
+local inside = true
+for _, t in ipairs(TEXT_AT) do
+  local slot = t[2] // 104
+  if t[1]:find(":") == nil and t[2] + #t[1] * 12 > (slot + 1) * 104 - 2 then inside = false end
+end
+ok(inside, "each Large button label stays inside its button")
+CALLS = {}
+tap(104 + 20, 10)
+eq(CALLS[1], { "activate", 1 }, "a tap finds the first window button at its Large place")
+CALLS = {}
+tap(4 * 104 + 20, 10)
+eq(#CALLS, 0, "past the last Large slot nothing is activated")
+tap(10, 10)
+eq(G.mode, "launcher", "Menu still opens at Large")
+local wide = false
+for _, r in ipairs(RECTS) do
+  if r[2] == 24 and r[3] == 276 then wide = true end
+end
+ok(wide, "and the dropdown is wide enough for Large names")
+WINDOWS[0][6] = true
+WINDOWS[1][6] = false
+FONT_W, FONT_H = 6, 8
+G:on_idle()
+eq(G.mode, "windows", "switching back to Normal closes the open dropdown")
+eq({ G.BUTTON_W, G.MAX_TASKBAR_SLOTS }, { 60, 8 }, "and Normal's sizes return")

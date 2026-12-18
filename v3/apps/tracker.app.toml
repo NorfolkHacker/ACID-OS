@@ -9,3 +9,4 @@ resizable = true
 min_w = 420
 min_h = 240
 menu = false
+font = scalable

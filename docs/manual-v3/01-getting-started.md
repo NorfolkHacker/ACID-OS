@@ -57,8 +57,10 @@ A window titled "Acid OS v3" opens on the screen-size picker: 640×480 (the
 default), 640×360, 800×600 or 1024×600. Choose with the arrow keys and Enter or a click,
 or wait three seconds for the default. `-- --screen 800x600` skips the picker.
 Then the desktop appears. **Menu** is at the top left. Config's FONT setting
-switches the text apps (Terminal, Editor, File Manager, System Monitor, About
-and Network) between Normal and Large; it applies to apps you open afterwards.
+switches between Normal and Large. The Menu, taskbar and clock change at once.
+Window titles and the apps (Terminal, Editor, File Manager, System Monitor,
+About, Network, Config, Load Cart, Acid Tracker and Sprite Paint) change for
+windows you open afterwards. Games stay as they are.
 Config's RESTART (press it twice) brings the OS back to the size picker; every open app closes without saving.
 
 The File Manager shows the OS's file system: **Apps** (user apps and built-in utilities), **Games** (games and demos), **Source** (the OS's own code, locked unless Developer Mode is on in Config), **Home** (your files), **Help** and **Tmp**.

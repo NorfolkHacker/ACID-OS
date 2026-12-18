@@ -3,3 +3,4 @@ w = 180
 h = 298
 desc = System volume and settings
 category = app
+font = scalable

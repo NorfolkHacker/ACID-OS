@@ -170,7 +170,7 @@ function SpritePaintApp:draw_buttons()
     local on = b.id == self.tool or (b.id == "mirror" and self.mirror)
     local bg = on and self.SEL_BG or self.PANEL
     acid_fill_rect(b.x, b.y, b.w, b.h, bg)
-    acid_draw_text(b.label, b.x + (b.w - #b.label * SpriteLayout.CH_W) // 2, b.y + 2, on and self.HARD or self.TEXT, bg)
+    acid_draw_text(b.label, b.x + (b.w - #b.label * SpriteLayout.CH_W) // 2, b.y + (b.h - SpriteLayout.CH_H) // 2, on and self.HARD or self.TEXT, bg)
   end
 end
 

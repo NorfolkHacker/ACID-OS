@@ -1,14 +1,17 @@
 -- SpriteLayout: every rectangle Sprite Paint draws or hit-tests, for a
 -- window size and a sprite size. Recomputed on create, resize, new and
--- load. The app is not font-scalable, so text is always 6x8.
+-- load. Text is the system font's size (6x8, or 12x16 at Large), and the
+-- right-hand column's buttons, swatches and picker grow with it; the canvas
+-- gets whatever is left.
 SpriteLayout = {}
 SpriteLayout.TITLE_H = 16
 SpriteLayout.MARGIN = 4
-SpriteLayout.COL_W = 100                -- the right-hand column
+SpriteLayout.CH_W, SpriteLayout.CH_H = acid_font_size()
+local s = SpriteLayout.CH_W // 6         -- 1 Normal, 2 Large
+SpriteLayout.COL_W = 100 * s            -- the right-hand column
 SpriteLayout.TOP = SpriteLayout.TITLE_H + 3
-SpriteLayout.CH_W, SpriteLayout.CH_H = 6, 8
-SpriteLayout.BTN_W, SpriteLayout.BTN_H, SpriteLayout.BTN_GAP = 32, 12, 2
-SpriteLayout.SWATCH, SpriteLayout.SWATCH_GAP = 20, 2
+SpriteLayout.BTN_W, SpriteLayout.BTN_H, SpriteLayout.BTN_GAP = 32 * s, 12 * s, 2 * s
+SpriteLayout.SWATCH, SpriteLayout.SWATCH_GAP = 20 * s, 2 * s
 SpriteLayout.PREVIEW_GAP = 4
 SpriteLayout.MAX_PREVIEW_1X = 32     -- the 1x preview's slot: the largest sprite
 
@@ -30,7 +33,7 @@ SpriteLayout.CMDS = {
 }
 -- The colour picker: 12 hues by 4 shades, then a row of 8 greys.
 SpriteLayout.PICKER_COLS, SpriteLayout.PICKER_ROWS = 12, 5
-SpriteLayout.PICKER_CW, SpriteLayout.PICKER_CH = 8, 12
+SpriteLayout.PICKER_CW, SpriteLayout.PICKER_CH = 8 * s, 12 * s
 
 -- Lays text items left to right from x, one character apart.
 local function row_items(list, x, y, width_of)

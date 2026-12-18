@@ -38,6 +38,13 @@ pub fn window_size_ok(screen: Screen, w: i32, h: i32) -> bool {
     (1..=screen.w).contains(&w) && (1..=screen.h).contains(&h)
 }
 pub const TITLE_BAR_H: i32 = 16;
+
+/// Where title bar text goes down from the window's top at `scale`: centred
+/// at 1, and one pixel clear of the top border at 2, where a 16 px glyph
+/// cell fills the bar (a descender's last row is cut off: see chrome.rs).
+pub fn title_text_y(scale: i32) -> i32 {
+    if scale >= 2 { 1 } else { (TITLE_BAR_H - 8) / 2 }
+}
 pub const CLOSE_BTN_R: i32 = 5;
 /// The resize grip: a square this size in a resizable window's bottom-right corner.
 pub const RESIZE_GRIP: i32 = 8;

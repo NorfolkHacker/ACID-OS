@@ -81,6 +81,32 @@ DesktopApp.TEXT_DARK = 0x050607     -- THEME_BG -- used as the label color on an
 -- directory, is what makes something launchable.
 DesktopApp.APPS_DIR = "v3/apps"
 
+-- Config's font size changes the desktop at once (it is never reopened):
+-- the sizes above are Normal's, and Large's are below. Rows and the strip
+-- keep their height, since 16 px text fits them; widths grow to fit names.
+-- Large's taskbar buttons hold an 8-character name, its clock the 11
+-- characters of "23:59 31/12", and its dropdown a 22-character name.
+DesktopApp.LARGE = { BUTTON_W = 104, CLOCK_W = 150, DROPDOWN_W = 276 }
+
+-- Picks this app's sizes for the font size it draws at now. Returns true
+-- when that changed, so everything drawn at the old size gets redrawn.
+function DesktopApp:apply_font()
+  local cw, ch = acid_font_size()
+  if cw == self.CW then return false end
+  self.CW, self.CH = cw, ch
+  local large = cw > 6
+  local cls = DesktopApp
+  self.BUTTON_W = large and cls.LARGE.BUTTON_W or cls.BUTTON_W
+  self.CLOCK_W = large and cls.LARGE.CLOCK_W or cls.CLOCK_W
+  self.DROPDOWN_W = large and cls.LARGE.DROPDOWN_W or cls.DROPDOWN_W
+  self.MAX_TASKBAR_SLOTS = (self.SCREEN_W - self.BUTTON_W - self.CLOCK_W) // self.BUTTON_W
+  -- Text inside an 18 px button or dropdown row, and in the 24 px strip.
+  self.LABEL_DY = (self.BUTTON_H - ch) // 2
+  self.ROW_DY = large and 1 or 4
+  self.CLOCK_Y = (self.STRIP_H - ch) // 2
+  return true
+end
+
 -- Parses the leading integer, 0 if there isn't one.
 local function to_i(s)
   return tonumber(s:match("^%s*([-+]?%d+)")) or 0
@@ -104,6 +130,7 @@ end
 -- close.
 function DesktopApp:on_create()
   self.mode = "windows"
+  self:apply_font()
   -- The strip row is real chrome (Menu/clock/window buttons), always a
   -- flat panel color -- draw_strip repaints it immediately after this
   -- anyway (AcidApp#start's automatic first redraw); this only keeps
@@ -130,6 +157,10 @@ function DesktopApp:on_idle()
   -- repainting the whole strip 5 times a second with identical content
   -- flickers. The dropdown never goes stale on its own (it's a fixed
   -- table, not live window state), so it never needs this.
+  if self:font_changed() then
+    self:redraw_if_changed()
+    return
+  end
   if self.mode == "launcher" then
     -- A tap below the dropdown's rows lands on the window there, which
     -- comes to the front over the dropdown. Desktop never sees that tap,
@@ -165,7 +196,17 @@ end
 -- "launcher" mode (on_idle guards it, and on_touch only calls this from
 -- the window-activate path, which needs mode == "windows"); it can run
 -- with mode still nil before the first dropdown close.
+-- After Config's font size changes: everything is redrawn at the new
+-- size, and an open dropdown closes rather than show at the old one.
+function DesktopApp:font_changed()
+  if not self:apply_font() then return false end
+  self.last_state = nil
+  if self.mode == "launcher" then self:close_menu() end
+  return true
+end
+
 function DesktopApp:redraw_if_changed()
+  self:font_changed()
   local windows = self:active_windows()
   local sig = self:state_signature(windows)
   if sig == self.last_state then return end
@@ -466,8 +507,8 @@ end
 
 function DesktopApp:draw_clock()
   local text = self:clock_text()
-  local x = self.SCREEN_W - #text * 6 - 4
-  acid_draw_text(text, x, 8, self.TEXT_COLOR, self.BG_COLOR)
+  local x = self.SCREEN_W - #text * self.CW - 4
+  acid_draw_text(text, x, self.CLOCK_Y, self.TEXT_COLOR, self.BG_COLOR)
 end
 
 function DesktopApp:draw_button(slot, info)
@@ -480,7 +521,7 @@ function DesktopApp:draw_button(slot, info)
   local bg = focused and self.ACCENT_COLOR or self.BG_COLOR
   local fg = focused and self.TEXT_DARK or self.TEXT_COLOR
   acid_fill_rect(x, y, w, h, bg)
-  acid_draw_text(self:short_name(name), x + 3, y + 5, fg, bg)
+  acid_draw_text(self:short_name(name), x + 3, y + self.LABEL_DY, fg, bg)
 end
 
 -- A small rectangle (DROPDOWN_W wide, not the full screen) directly
@@ -492,7 +533,7 @@ function DesktopApp:draw_dropdown()
   local i = 0
   while i < #indices and i < self.MAX_LAUNCHER_ITEMS do
     local y = self.STRIP_H + i * self.ITEM_H
-    acid_draw_text(acid_launcher_name(indices[i + 1]):sub(1, 22), 6, y + 4, self.TEXT_COLOR, self.BG_COLOR)
+    acid_draw_text(acid_launcher_name(indices[i + 1]):sub(1, 22), 6, y + self.ROW_DY, self.TEXT_COLOR, self.BG_COLOR)
     i = i + 1
   end
 end
@@ -510,7 +551,7 @@ function DesktopApp:draw_menu_button()
   local w = self.BUTTON_W - self.BUTTON_MARGIN_X * 2
   local h = self.BUTTON_H
   acid_fill_rect(x, y, w, h, bg)
-  acid_draw_text(label, x + 3, y + 5, fg, bg)
+  acid_draw_text(label, x + 3, y + self.LABEL_DY, fg, bg)
 end
 
 -- app_name is a full script path (e.g. "v3/apps/acid_blaster.lua") -- show

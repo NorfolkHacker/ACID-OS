@@ -435,7 +435,9 @@ them as much as you like, but think twice before changing them.
 
 `acid_get_font_scale()` and `acid_set_font_scale(n)` are Config's FONT setting
 (1 is Normal, 2 is Large). It applies to apps opened afterwards that opted in
-with `font = scalable`. It never changes a window that is already open.
+with `font = scalable`, and to every window's title. It never changes a window
+that is already open. The desktop is the exception: its Menu, taskbar and
+clock follow the setting at once.
 
 An app that turns the user's volume down because it's loud, or turns their
 wallpaper off because it wants a plain background, is misbehaving. Scale your

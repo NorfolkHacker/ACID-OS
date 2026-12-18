@@ -129,6 +129,12 @@ fn sprite_app() {
 }
 
 #[test]
+fn sprite_large() {
+    let files: Vec<&str> = SPRITE_APP.iter().copied().chain(["v3/tools/sprite_test_helpers.lua", "v3/tools/test_sprite_large.lua"]).collect();
+    run_suite_with("FONT_W, FONT_H, WIN_W, WIN_H = 12, 16, 640, 336", &with_libs(&files), 7);
+}
+
+#[test]
 fn sprite_app_commands() {
     sprite_app_suite("v3/tools/test_sprite_app_cmds.lua", 41);
 }
@@ -186,6 +192,12 @@ fn tracker_app() {
 }
 
 #[test]
+fn tracker_large() {
+    let files: Vec<&str> = TRACKER_APP.iter().copied().chain(["v3/tools/test_tracker_large.lua"]).collect();
+    run_suite_with("FONT_W, FONT_H, WIN_W, WIN_H = 12, 16, 640, 336", &with_libs(&files), 8);
+}
+
+#[test]
 fn breakout() {
     run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/breakout.lua", "v3/tools/test_breakout.lua"]), 11);
 }
@@ -232,7 +244,12 @@ fn about() {
 
 #[test]
 fn config() {
-    run_suite(&["v3/tools/game_test_env.lua", "v3/apps/config.lua", "v3/tools/test_config.lua"], 37);
+    run_suite_with("WIN_W, WIN_H = 180, 298", &["v3/tools/game_test_env.lua", "v3/apps/config.lua", "v3/tools/test_config.lua"], 37);
+}
+
+#[test]
+fn config_large() {
+    run_suite_with("FONT_W, FONT_H, WIN_W, WIN_H = 12, 16, 360, 336", &["v3/tools/game_test_env.lua", "v3/apps/config.lua", "v3/tools/test_config_large.lua"], 8);
 }
 
 #[test]
@@ -247,7 +264,7 @@ fn sysmon() {
 
 #[test]
 fn desktop() {
-    run_suite(&["v3/tools/game_test_env.lua", "v3/apps/desktop.lua", "v3/tools/test_desktop.lua"], 30);
+    run_suite(&["v3/tools/game_test_env.lua", "v3/apps/desktop.lua", "v3/tools/test_desktop.lua"], 40);
 }
 
 #[test]
@@ -323,12 +340,17 @@ fn cartfile() {
 
 #[test]
 fn cart_install() {
-    run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_cart_install.lua"]), 82);
+    run_suite_with("WIN_W, WIN_H = 300, 210", &with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_cart_install.lua"]), 82);
+}
+
+#[test]
+fn cart_large() {
+    run_suite_with("FONT_W, FONT_H, WIN_W, WIN_H = 12, 16, 600, 336", &with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_cart_large.lua"]), 4);
 }
 
 #[test]
 fn cart_scroll() {
-    run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_scroll_cart.lua"]), 11);
+    run_suite_with("WIN_W, WIN_H = 300, 210", &with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_scroll_cart.lua"]), 11);
 }
 
 #[test]

@@ -462,6 +462,17 @@ impl KernelApi {
         if self.ctx.cart { Err(String::from("not allowed")) } else { Ok(()) }
     }
 
+    /// The scale text draws at: the window's own, fixed at spawn, except
+    /// the desktop's, which follows Config's setting as it changes (the
+    /// desktop is never reopened, so it could never pick up a new one).
+    fn text_scale(&self) -> i32 {
+        if self.ctx.kernel.desktop_task() == Some(self.ctx.task) {
+            self.ctx.kernel.font_scale()
+        } else {
+            self.ctx.font_scale
+        }
+    }
+
     pub fn context(&self) -> &AppContext {
         &self.ctx
     }
@@ -585,13 +596,14 @@ impl AcidApi for KernelApi {
     }
 
     fn draw_text(&self, text: &str, x: i32, y: i32, fg: u32, bg: u32) {
-        let scale = self.ctx.font_scale;
+        let scale = self.text_scale();
         self.draw(|c| c.draw_text_scaled(x, y, text, fg, bg, scale));
     }
 
     fn draw_window_frame(&self, title: &str) {
         let (w, _) = self.live_size();
-        self.draw(|c| chrome::draw_window_frame(c, w, title));
+        let scale = self.ctx.chrome_scale;
+        self.draw(|c| chrome::draw_window_frame(c, w, title, scale));
     }
 
     fn draw_window_border(&self) {
@@ -784,7 +796,7 @@ impl AcidApi for KernelApi {
     }
 
     fn font_size(&self) -> (i32, i32) {
-        let s = self.ctx.font_scale;
+        let s = self.text_scale();
         (6 * s, 8 * s)
     }
 
@@ -2044,7 +2056,7 @@ mod tests {
     }
 
     #[test]
-    fn text_draws_at_the_windows_scale_and_chrome_stays_normal() {
+    fn text_draws_at_the_windows_scale() {
         let (_k, a) = spawn(200, 100);
         assert_eq!((a.font_size(), a.window_size(), a.font_scale()), ((6, 8), (200, 100), 1));
         a.set_font_scale(2);
@@ -2075,9 +2087,48 @@ mod tests {
         }
         assert!(lit_seen);
         b.draw_window_frame("T");
-        let (w, _) = b.window_size();
-        let text_rows: Vec<i32> = (0..16).filter(|&y| (0..w - 20).any(|x| px(&b, x, y) == rgb565(THEME_TEXT))).collect();
-        assert!(!text_rows.is_empty() && text_rows.iter().all(|y| (4..12).contains(y)), "title at scale 1: {text_rows:?}");
+        let text_rows = title_rows(&b);
+        assert!(!text_rows.is_empty() && text_rows.iter().all(|y| (1..15).contains(y)), "opened at Large, so its title is Large too: {text_rows:?}");
+    }
+
+    /// The rows of a window's title bar holding title text, left of the dot.
+    fn title_rows(a: &KernelApi) -> Vec<i32> {
+        let (w, _) = a.window_size();
+        (0..16).filter(|&y| (0..w - 20).any(|x| px(a, x, y) == rgb565(THEME_TEXT))).collect()
+    }
+
+    #[test]
+    fn a_window_opened_at_large_gets_a_large_title_whatever_its_app() {
+        let (k, rx) = kernel_with_parked_apps();
+        let small = api_at(&k, &rx, 0, 30, 200, 100);
+        k.set_font_scale(2);
+        let large = api_at(&k, &rx, 10, 30, 200, 100);
+        assert_eq!(large.font_size(), (6, 8), "the app's own text didn't opt in");
+        small.draw_window_frame("Small");
+        large.draw_window_frame("A long title that runs past the close dot");
+        assert!(title_rows(&small).iter().all(|y| (4..12).contains(y)), "opened at Normal, stays Normal");
+        let rows = title_rows(&large);
+        assert_eq!((rows.first(), rows.last()), (Some(&1), Some(&15)), "Large: from below the border to the bar's last row");
+        assert!((0..200).all(|x| px(&large, x, 16) != rgb565(THEME_TEXT)), "no descender spills below the bar");
+        let (w, _) = large.window_size();
+        for y in 0..16 {
+            for x in w - 14..w {
+                assert_ne!(px(&large, x, y), rgb565(THEME_TEXT), "the title stops before the close dot");
+            }
+        }
+    }
+
+    #[test]
+    fn the_desktops_text_follows_the_setting_as_it_changes() {
+        let (k, rx) = kernel_with_parked_apps();
+        let desktop = api_at(&k, &rx, 0, 0, 200, 100);
+        let other = api_at(&k, &rx, 0, 30, 200, 100);
+        k.set_desktop_task(Some(desktop.context().task));
+        k.set_font_scale(2);
+        assert_eq!(desktop.font_size(), (12, 16), "the desktop is never reopened, so it changes now");
+        assert_eq!(other.font_size(), (6, 8), "an open app keeps what it opened with");
+        k.set_font_scale(1);
+        assert_eq!(desktop.font_size(), (6, 8));
     }
 
     #[test]

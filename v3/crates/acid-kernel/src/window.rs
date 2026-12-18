@@ -31,6 +31,8 @@ pub struct Window {
     pub cart: bool,
     /// The app's text scale (1 or 2), fixed at spawn.
     pub font_scale: i32,
+    /// Its title bar text's scale (1 or 2), fixed at spawn.
+    pub chrome_scale: i32,
     /// Opted in to being resized by dragging its grip.
     pub resizable: bool,
     /// Smallest size a resize may give it (see `router::resize_clamp`).
@@ -53,7 +55,7 @@ impl Window {
         h: i32,
         closable: bool,
     ) -> Self {
-        Self { task, queue, canvas, app_name, x, y, w, h, z: 0, closable, cart: false, font_scale: 1, resizable: false, min_w: 0, min_h: 0, unsaved: false }
+        Self { task, queue, canvas, app_name, x, y, w, h, z: 0, closable, cart: false, font_scale: 1, chrome_scale: 1, resizable: false, min_w: 0, min_h: 0, unsaved: false }
     }
 
     fn contains(&self, x: i32, y: i32) -> bool {

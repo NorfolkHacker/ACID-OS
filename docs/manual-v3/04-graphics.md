@@ -207,7 +207,9 @@ outlined box. Stick to ASCII.
 `acid_draw_text` draws at your window's scale: 1 (the 6×8 above), or 2 (12×16)
 when your app opted in with `font = scalable` and Config's FONT setting was
 Large when the app opened. Don't lay text out from 6 and 8. Read the character
-size and window size once, in `on_create`, and work from those:
+size and window size once, in `on_create`, and work from those.
+Every window's title is Large when the setting was Large at opening, whether
+or not the app opted in:
 
 ```lua snippet
 local CW, CH = acid_font_size()

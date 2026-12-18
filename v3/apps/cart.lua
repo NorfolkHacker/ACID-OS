@@ -25,19 +25,26 @@
 -- machine.
 CartApp = AcidApp:extend("CartApp")
 
--- Must match cart.app.toml.
-local WINDOW_W = 300
-local WINDOW_H = 210
+-- The window cart.app.toml asks for (300x210), or twice that, clamped to
+-- the screen, at Large (12x16 text). Every size below follows the font.
+local CW, CH = acid_font_size()
+local WINDOW_W, WINDOW_H = acid_window_size()
 local TITLE_BAR_H = 16      -- the kernel's title bar height
-local HEADER_H = 12
-local ROW_H = 12
-local BTN_H = 16
-local BTN_W = 84
+local HEADER_H = CH + 4
+local ROW_H = CH + 4
+local BTN_H = CH + 8
+local BTN_W = 14 * CW       -- "REPLACE" with room either side
 local BTN_GAP = 8
 local FOOTER_H = BTN_H + 8
 -- The scroll bar's column, just inside the right border; list rows stop
 -- short of it.
 local BAR_X = WINDOW_W - 1 - AcidScrollbar.WIDTH
+-- How many characters fit: a header line, a list row (short of the bar),
+-- and a confirm field's value (right of its 4-character label).
+local HEADER_CHARS = (WINDOW_W - 4) // CW
+local ROW_CHARS = (BAR_X - 16) // CW
+local FIELD_X = 6 * CW + 4
+local FIELD_CHARS = (WINDOW_W - FIELD_X - 20) // CW
 
 local BG_COLOR = 0x050607      -- THEME_BG
 local PANEL_COLOR = 0x0B1712   -- THEME_PANEL -- header/footer strips
@@ -416,9 +423,9 @@ end
 function CartApp:draw_header(label)
   acid_fill_rect(0, TITLE_BAR_H, WINDOW_W, HEADER_H, PANEL_COLOR)
   if self.message ~= nil then
-    acid_draw_text(self.message:sub(1, 49), 2, TITLE_BAR_H + 2, ALERT_COLOR, PANEL_COLOR)
+    acid_draw_text(self.message:sub(1, HEADER_CHARS), 2, TITLE_BAR_H + 2, ALERT_COLOR, PANEL_COLOR)
   else
-    acid_draw_text(label:sub(1, 49), 2, TITLE_BAR_H + 2, MUTED_COLOR, PANEL_COLOR)
+    acid_draw_text(label:sub(1, HEADER_CHARS), 2, TITLE_BAR_H + 2, MUTED_COLOR, PANEL_COLOR)
   end
 end
 
@@ -437,7 +444,7 @@ function CartApp:draw_list(label, count, buttons)
   while i < count and i < self.scroll + self:visible_rows() do
     local row_bg = (i == self.selected) and SEL_BG or BG_COLOR
     acid_fill_rect(0, y, BAR_X, ROW_H, row_bg)
-    acid_draw_text(self:row_text(i):sub(1, 46), 2, y + 2, self:row_color(i), row_bg)
+    acid_draw_text(self:row_text(i):sub(1, ROW_CHARS), 2, y + 2, self:row_color(i), row_bg)
     y = y + ROW_H
     i = i + 1
   end
@@ -511,9 +518,9 @@ function CartApp:draw_confirm()
   y = self:draw_field(y, "into", spec.script_path)
   acid_fill_rect(0, y, WINDOW_W, ROW_H, BG_COLOR)
   if self.name_clash ~= nil and self.status ~= "protected" then
-    acid_draw_text(("REFUSED: name taken by " .. self.name_clash):sub(1, 46), 2, y + 2, ALERT_COLOR, BG_COLOR)
+    acid_draw_text(("REFUSED: name taken by " .. self.name_clash):sub(1, ROW_CHARS), 2, y + 2, ALERT_COLOR, BG_COLOR)
   else
-    acid_draw_text(self:status_text():sub(1, 46), 2, y + 2, self:status_color(), BG_COLOR)
+    acid_draw_text(self:status_text():sub(1, ROW_CHARS), 2, y + 2, self:status_color(), BG_COLOR)
   end
   self:draw_footer(self:footer_buttons())
 end
@@ -527,7 +534,7 @@ end
 function CartApp:draw_field(y, label, value)
   acid_fill_rect(0, y, WINDOW_W, ROW_H, BG_COLOR)
   acid_draw_text(label, 2, y + 2, MUTED_COLOR, BG_COLOR)
-  acid_draw_text(tostring(value):sub(1, 40), 40, y + 2, TEXT_COLOR, BG_COLOR)
+  acid_draw_text(tostring(value):sub(1, FIELD_CHARS), FIELD_X, y + 2, TEXT_COLOR, BG_COLOR)
   return y + ROW_H
 end
 
@@ -572,7 +579,7 @@ function CartApp:draw_footer(buttons)
   while i < #buttons do
     local x = self:button_x(i)
     acid_fill_rect(x, y + 4, BTN_W, BTN_H, SEL_BG)
-    acid_draw_text(buttons[i + 1], x + 4, y + 4 + BTN_H // 2 - 4, HARD_COLOR, SEL_BG)
+    acid_draw_text(buttons[i + 1], x + 4, y + 4 + (BTN_H - CH) // 2, HARD_COLOR, SEL_BG)
     i = i + 1
   end
 end

@@ -53,7 +53,56 @@ ConfigApp.RESTART_BTN_Y = 268
 ConfigApp.RESTART_BTN_H = 20
 ConfigApp.RESTART_CONFIRM_MS = 3000
 
+-- Where everything goes, for the font size and window this Config opened
+-- with: Normal uses the fixed places above; Large (12x16 text, a window
+-- the kernel grew) stacks taller buttons and spreads the spare height
+-- between the sections, so it fits a window as short as 336 px.
+-- Colours and anything not set here come from ConfigApp.
+function ConfigApp.layout(cw, ch, w, h)
+  local C = ConfigApp
+  local L = setmetatable({ CW = cw, CH = ch, WINDOW_W = w }, { __index = C })
+  L.BAR_W = w - 2 * C.BAR_X
+  L.FONT_BTN_W = (L.BAR_W - 4) // 2
+  L.FONT_BTN2_X = C.BAR_X + L.FONT_BTN_W + 4
+  L.VOLUME_Y = C.TITLE_BAR_H + 4
+  L.FONT_NOTE_Y = 180
+  if cw <= 6 then return L end
+
+  local btn = ch + 12
+  L.BAR_H, L.BTN_SIZE = ch, btn
+  L.WALLPAPER_BTN_H, L.FONT_BTN_H, L.DEV_BTN_H, L.RESTART_BTN_H = btn, btn, btn, btn
+  -- Fixed: five labels, the bar, five rows of buttons, two notes and the
+  -- 4 px gaps inside sections. The four gaps between sections share what's left.
+  local fixed = L.VOLUME_Y + 5 * ch + ch + 5 * btn + 2 * ch + 8 * 4 + 4
+  local gap = math.max(2, math.min(20, (h - fixed) // 4))
+  local y = L.VOLUME_Y + ch + 4
+  L.BAR_Y = y
+  y = y + ch + 4 + btn + gap
+  L.WALLPAPER_LABEL_Y = y
+  L.WALLPAPER_BTN_Y = y + ch + 4
+  y = L.WALLPAPER_BTN_Y + btn + gap
+  L.FONT_LABEL_Y = y
+  L.FONT_BTN_Y = y + ch + 4
+  L.FONT_NOTE_Y = L.FONT_BTN_Y + btn + 4
+  y = L.FONT_NOTE_Y + ch + gap
+  L.DEV_LABEL_Y = y
+  L.DEV_BTN_Y = y + ch + 4
+  L.DEV_NOTE_Y = L.DEV_BTN_Y + btn + 4
+  y = L.DEV_NOTE_Y + ch + gap
+  L.SYSTEM_LABEL_Y = y
+  L.RESTART_BTN_Y = y + ch + 4
+  return L
+end
+
+-- Text centred across a box x..x+w.
+local function centred(L, x, w, text)
+  return x + w // 2 - #text * L.CW // 2
+end
+
 function ConfigApp:on_create()
+  local cw, ch = acid_font_size()
+  local w, h = acid_window_size()
+  self.L = ConfigApp.layout(cw, ch, w, h)
   -- Reads the kernel's current state rather than assuming a default --
   -- if Config is closed and reopened (or another window already changed
   -- it) this must show what's set, not silently reset it.
@@ -71,20 +120,20 @@ function ConfigApp:window_title()
 end
 
 function ConfigApp:redraw()
-  local C = ConfigApp
+  local C = self.L
   acid_clear_user_area()
   acid_draw_window_frame(self:window_title())
 
-  local y = C.TITLE_BAR_H + 4
+  local y = C.VOLUME_Y
   acid_draw_text("VOLUME", 4, y, C.MUTED_COLOR, C.BG_COLOR)
   local pct = self.volume .. "%"
-  acid_draw_text(pct, C.WINDOW_W - 4 - #pct * 6, y, C.TEXT_COLOR, C.BG_COLOR)
+  acid_draw_text(pct, C.WINDOW_W - 4 - #pct * C.CW, y, C.TEXT_COLOR, C.BG_COLOR)
 
   acid_fill_rect(C.BAR_X, C.BAR_Y, C.BAR_W, C.BAR_H, C.PANEL_COLOR)
   local filled = C.BAR_W * self.volume // 100
   if filled > 0 then acid_fill_rect(C.BAR_X, C.BAR_Y, filled, C.BAR_H, C.HARD_COLOR) end
 
-  local btn_y = C.BAR_Y + C.BAR_H + 8
+  local btn_y = self:volume_btn_y()
   self:draw_button(C.BAR_X, btn_y, "-")
   self:draw_button(C.WINDOW_W - C.BAR_X - C.BTN_SIZE, btn_y, "+")
 
@@ -94,7 +143,7 @@ function ConfigApp:redraw()
   acid_draw_text("FONT", 4, C.FONT_LABEL_Y, C.MUTED_COLOR, C.BG_COLOR)
   self:draw_font_buttons()
 
-  acid_draw_text("applies to newly opened apps", 4, 180, C.MUTED_COLOR, C.BG_COLOR)
+  acid_draw_text("applies to newly opened apps", 4, C.FONT_NOTE_Y, C.MUTED_COLOR, C.BG_COLOR)
 
   acid_draw_text("DEV MODE", 4, C.DEV_LABEL_Y, C.MUTED_COLOR, C.BG_COLOR)
   self:draw_dev()
@@ -105,22 +154,27 @@ function ConfigApp:redraw()
   acid_draw_window_border()
 end
 
+function ConfigApp:volume_btn_y()
+  local C = self.L
+  return C.BAR_Y + C.BAR_H + (C.CW > 6 and 4 or 8)
+end
+
 function ConfigApp:draw_toggle()
-  local C = ConfigApp
+  local C = self.L
   local label = self.wallpaper_on and "ON" or "OFF"
   local bg = self.wallpaper_on and C.HARD_COLOR or C.PANEL_COLOR
   local fg = self.wallpaper_on and C.BG_COLOR or C.TEXT_COLOR
   acid_fill_rect(C.BAR_X, C.WALLPAPER_BTN_Y, C.BAR_W, C.WALLPAPER_BTN_H, bg)
-  acid_draw_text(label, C.BAR_X + C.BAR_W // 2 - #label * 3, C.WALLPAPER_BTN_Y + 6, fg, bg)
+  acid_draw_text(label, centred(C, C.BAR_X, C.BAR_W, label), C.WALLPAPER_BTN_Y + (C.WALLPAPER_BTN_H - C.CH) // 2, fg, bg)
 end
 
 function ConfigApp:draw_dev()
-  local C = ConfigApp
+  local C = self.L
   local label = self.dev_mode and "ON" or "OFF"
   local bg = self.dev_mode and C.HARD_COLOR or C.PANEL_COLOR
   local fg = self.dev_mode and C.BG_COLOR or C.TEXT_COLOR
   acid_fill_rect(C.BAR_X, C.DEV_BTN_Y, C.BAR_W, C.DEV_BTN_H, bg)
-  acid_draw_text(label, C.BAR_X + C.BAR_W // 2 - #label * 3, C.DEV_BTN_Y + 6, fg, bg)
+  acid_draw_text(label, centred(C, C.BAR_X, C.BAR_W, label), C.DEV_BTN_Y + (C.DEV_BTN_H - C.CH) // 2, fg, bg)
   local note = self.dev_mode and "system source is writable" or "system source is read-only"
   acid_draw_text(note, 4, C.DEV_NOTE_Y, self.dev_mode and C.HARD_COLOR or C.MUTED_COLOR, C.BG_COLOR)
 end
@@ -131,24 +185,25 @@ function ConfigApp:set_dev(on)
 end
 
 function ConfigApp:draw_font_buttons()
-  local C = ConfigApp
-  local BTN_W = 84
+  local C = self.L
+  local BTN_W = C.FONT_BTN_W
+  local ty = C.FONT_BTN_Y + (C.FONT_BTN_H - C.CH) // 2
 
   -- NORMAL button
   local normal_bg = self.font_scale == 1 and C.HARD_COLOR or C.PANEL_COLOR
   local normal_fg = self.font_scale == 1 and C.BG_COLOR or C.TEXT_COLOR
   acid_fill_rect(C.BAR_X, C.FONT_BTN_Y, BTN_W, C.FONT_BTN_H, normal_bg)
-  acid_draw_text("NORMAL", C.BAR_X + BTN_W // 2 - 18, C.FONT_BTN_Y + 6, normal_fg, normal_bg)
+  acid_draw_text("NORMAL", centred(C, C.BAR_X, BTN_W, "NORMAL"), ty, normal_fg, normal_bg)
 
   -- LARGE button
   local large_bg = self.font_scale == 2 and C.HARD_COLOR or C.PANEL_COLOR
   local large_fg = self.font_scale == 2 and C.BG_COLOR or C.TEXT_COLOR
-  acid_fill_rect(92, C.FONT_BTN_Y, BTN_W, C.FONT_BTN_H, large_bg)
-  acid_draw_text("LARGE", 92 + BTN_W // 2 - 15, C.FONT_BTN_Y + 6, large_fg, large_bg)
+  acid_fill_rect(C.FONT_BTN2_X, C.FONT_BTN_Y, BTN_W, C.FONT_BTN_H, large_bg)
+  acid_draw_text("LARGE", centred(C, C.FONT_BTN2_X, BTN_W, "LARGE"), ty, large_fg, large_bg)
 end
 
 function ConfigApp:draw_restart()
-  local C = ConfigApp
+  local C = self.L
   local label, bg, fg = "RESTART", C.PANEL_COLOR, C.TEXT_COLOR
   if self.restart_armed then
     label, bg, fg = "SURE? PRESS AGAIN", C.ALERT_COLOR, C.BG_COLOR
@@ -156,13 +211,13 @@ function ConfigApp:draw_restart()
     label, fg = "RESTART FAILED", C.MUTED_COLOR
   end
   acid_fill_rect(C.BAR_X, C.RESTART_BTN_Y, C.BAR_W, C.RESTART_BTN_H, bg)
-  acid_draw_text(label, C.BAR_X + C.BAR_W // 2 - #label * 3, C.RESTART_BTN_Y + 6, fg, bg)
+  acid_draw_text(label, centred(C, C.BAR_X, C.BAR_W, label), C.RESTART_BTN_Y + (C.RESTART_BTN_H - C.CH) // 2, fg, bg)
 end
 
 function ConfigApp:draw_button(x, y, label)
-  local C = ConfigApp
+  local C = self.L
   acid_fill_rect(x, y, C.BTN_SIZE, C.BTN_SIZE, C.PANEL_COLOR)
-  acid_draw_text(label, x + C.BTN_SIZE // 2 - 3, y + C.BTN_SIZE // 2 - 4, C.TEXT_COLOR, C.PANEL_COLOR)
+  acid_draw_text(label, x + (C.BTN_SIZE - C.CW) // 2, y + (C.BTN_SIZE - C.CH) // 2, C.TEXT_COLOR, C.PANEL_COLOR)
 end
 
 -- The router resends a TOUCH event on every ~16ms tick for as long as the
@@ -170,7 +225,7 @@ end
 -- fires the +/- step a dozen-plus times instead of once (a single click
 -- on "-" jumps straight from 100% to 0%).
 function ConfigApp:on_touch(x, y, pressed)
-  local C = ConfigApp
+  local C = self.L
   if not pressed then
     self.touch_held = false
     return
@@ -191,7 +246,7 @@ function ConfigApp:on_touch(x, y, pressed)
     self:redraw()
   end
 
-  local btn_y = C.BAR_Y + C.BAR_H + 8
+  local btn_y = self:volume_btn_y()
   if y >= btn_y and y < btn_y + C.BTN_SIZE then
     if x >= C.BAR_X and x < C.BAR_X + C.BTN_SIZE then
       self:set_volume(self.volume - C.STEP)
@@ -208,9 +263,9 @@ function ConfigApp:on_touch(x, y, pressed)
   end
 
   if y >= C.FONT_BTN_Y and y < C.FONT_BTN_Y + C.FONT_BTN_H then
-    if x >= C.BAR_X and x < C.BAR_X + 84 then
+    if x >= C.BAR_X and x < C.BAR_X + C.FONT_BTN_W then
       self:set_font(1)
-    elseif x >= 92 and x < 92 + 84 then
+    elseif x >= C.FONT_BTN2_X and x < C.FONT_BTN2_X + C.FONT_BTN_W then
       self:set_font(2)
     end
   end

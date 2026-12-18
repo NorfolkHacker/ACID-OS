@@ -276,7 +276,10 @@ fn file_manager_at_large_matches_golden() {
     k.composite_frame();
     // The grip appears because File Manager is resizable; it's checked by the kernel's grip tests.
     let grip = ((wx + w - 8) as usize, (wy + h - 8) as usize, 8, 8);
-    assert_matches_golden_masked(&p.display.last_frame().unwrap(), "file_manager_large.ppm", 640, &[clock_mask(Screen::DEFAULT), grip]);
+    // The desktop's strip turns Large on its own next redraw, which may or
+    // may not have happened yet (test_desktop.lua covers it).
+    let strip = (0, 0, 640, 24);
+    assert_matches_golden_masked(&p.display.last_frame().unwrap(), "file_manager_large.ppm", 640, &[strip, grip]);
 }
 
 #[test]
