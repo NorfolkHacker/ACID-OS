@@ -462,6 +462,14 @@ impl KernelApi {
         if self.ctx.cart { Err(String::from("not allowed")) } else { Ok(()) }
     }
 
+    /// Saves the settings for next time, unless a cart changed them: a
+    /// cart may change the volume or wallpaper, but only for this run.
+    fn remember_settings(&self) {
+        if !self.ctx.cart {
+            self.ctx.kernel.save_settings();
+        }
+    }
+
     /// The scale text draws at: the window's own, fixed at spawn, except
     /// the desktop's, which follows Config's setting as it changes (the
     /// desktop is never reopened, so it could never pick up a new one).
@@ -748,7 +756,10 @@ impl AcidApi for KernelApi {
         self.ctx.kernel.audio_song_preview(self.ctx.task, s, ch, note, inst);
     }
     fn set_ring_partner(&self, voice: i32, partner: i32) { self.ctx.kernel.audio_set_ring_partner(voice, partner) }
-    fn set_volume(&self, percent: i32) { self.ctx.kernel.set_master_volume(percent) }
+    fn set_volume(&self, percent: i32) {
+        self.ctx.kernel.set_master_volume(percent);
+        self.remember_settings();
+    }
     fn volume(&self) -> i32 { self.ctx.kernel.master_volume() }
     fn active_voice_count(&self) -> i32 { self.ctx.kernel.active_voice_count() as i32 }
 
@@ -779,7 +790,8 @@ impl AcidApi for KernelApi {
     }
 
     fn set_wallpaper_enabled(&self, on: bool) {
-        self.ctx.kernel.set_wallpaper_enabled(on)
+        self.ctx.kernel.set_wallpaper_enabled(on);
+        self.remember_settings();
     }
 
     fn wallpaper_enabled(&self) -> bool {
@@ -813,7 +825,8 @@ impl AcidApi for KernelApi {
         if self.ctx.cart {
             return;
         }
-        self.ctx.kernel.set_font_scale(scale)
+        self.ctx.kernel.set_font_scale(scale);
+        self.remember_settings();
     }
 
     fn window_info(&self, i: i64) -> Option<WindowInfo> {
@@ -2129,6 +2142,24 @@ mod tests {
         assert_eq!(other.font_size(), (6, 8), "an open app keeps what it opened with");
         k.set_font_scale(1);
         assert_eq!(desktop.font_size(), (6, 8));
+    }
+
+    #[test]
+    fn a_built_in_app_saves_the_settings_and_a_cart_does_not() {
+        let p = FakePlatform::new(FakePlatform::repo_root());
+        let (_k, cart) = spawn_cart_on(p.clone(), 50, 50);
+        cart.set_volume(10);
+        cart.set_wallpaper_enabled(false);
+        assert_eq!(p.saved_settings(), None, "a cart's change lasts only this run");
+
+        let p = FakePlatform::new(FakePlatform::repo_root());
+        let (k, config) = spawn_on(p.clone(), 50, 50);
+        config.set_volume(70);
+        assert_eq!(p.saved_settings().as_deref(), Some("# Acid OS settings, written by Config.\nvolume = 70\nwallpaper = on\nfont = normal\n"));
+        config.set_wallpaper_enabled(false);
+        config.set_font_scale(2);
+        assert!(p.saved_settings().unwrap().ends_with("wallpaper = off\nfont = large\n"), "each change is kept");
+        assert_eq!(k.font_scale(), 2);
     }
 
     #[test]

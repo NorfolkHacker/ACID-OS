@@ -183,6 +183,13 @@ pub trait Platform: Send + Sync {
     fn cart_read(&self, _path: &str) -> Result<Vec<u8>, FsError> {
         Err(FsError::NotFound)
     }
+    /// The settings text `save_settings` last kept, if any. Default: none.
+    fn load_settings(&self) -> Option<String> {
+        None
+    }
+    /// Keeps the settings text for the next run, replacing what was kept.
+    /// Default: nowhere to keep it, so nothing happens.
+    fn save_settings(&self, _text: &str) {}
     /// Restart the whole OS from its boot screen. Returns false if this
     /// platform can't (the default); on success it doesn't return.
     fn restart(&self) -> bool {

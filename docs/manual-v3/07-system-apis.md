@@ -431,7 +431,8 @@ acid_set_font_scale(2)
 ```
 
 All three are **system-wide settings that belong to the Config app**. Read
-them as much as you like, but think twice before changing them.
+them as much as you like, but think twice before changing them: a change by a
+built-in app is saved and still applies the next time Acid OS starts.
 
 `acid_get_font_scale()` and `acid_set_font_scale(n)` are Config's FONT setting
 (1 is Normal, 2 is Large). It applies to apps opened afterwards that opted in
@@ -444,7 +445,8 @@ wallpaper off because it wants a plain background, is misbehaving. Scale your
 own note volumes and draw your own background instead.
 
 Carts can call the volume and wallpaper calls too, so leaving those alone is
-up to each app. `acid_set_font_scale` does nothing for a cart.
+up to each app. A cart's change lasts only until Acid OS quits; it is never
+saved. `acid_set_font_scale` does nothing for a cart.
 
 ## 7.8 The file system
 

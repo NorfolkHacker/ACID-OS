@@ -15,6 +15,7 @@ pub mod manifest;
 pub mod overlay;
 pub mod placement;
 pub mod router;
+pub mod settings;
 #[cfg(test)]
 mod test_support;
 pub mod tasks;

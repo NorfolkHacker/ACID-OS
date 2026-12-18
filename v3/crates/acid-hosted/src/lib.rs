@@ -168,6 +168,14 @@ impl Platform for HostedPlatform {
         std_spawn(name, f)
     }
 
+    fn load_settings(&self) -> Option<String> {
+        self.fs.load_settings()
+    }
+
+    fn save_settings(&self, text: &str) {
+        self.fs.save_settings(text)
+    }
+
     fn now_ms(&self) -> u64 {
         self.start.elapsed().as_millis() as u64
     }

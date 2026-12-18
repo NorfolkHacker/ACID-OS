@@ -255,7 +255,7 @@ impl Kernel {
             audio: crate::audio::AudioRuntime::new(),
             tasks: Mutex::new(Default::default()),
             wallpaper: wallpaper_canvas_for(screen.w, screen.h),
-            // On at boot; the setting lives in memory only.
+            // On unless the saved settings say otherwise (load_settings).
             wallpaper_enabled: AtomicBool::new(true),
             dev_mode: AtomicBool::new(false),
             composited: AtomicU32::new(0),
@@ -416,8 +416,9 @@ impl Kernel {
         self.mark_dirty();
     }
 
-    /// Config's font setting: 1 (Normal) or 2 (Large), Normal at boot. It
-    /// applies to apps opened afterwards; open windows keep their scale.
+    /// Config's font setting: 1 (Normal) or 2 (Large), Normal unless the
+    /// saved settings say otherwise. It applies to apps opened afterwards;
+    /// open windows keep their scale.
     pub fn font_scale(&self) -> i32 {
         self.font_scale.load(Ordering::SeqCst)
     }
@@ -426,6 +427,28 @@ impl Kernel {
         if s == 1 || s == 2 {
             self.font_scale.store(s, Ordering::SeqCst);
         }
+    }
+
+    /// Applies the settings the platform saved last time (volume,
+    /// wallpaper, font size). Boot calls it before the desktop opens.
+    pub fn load_settings(&self) {
+        let Some(text) = self.platform.load_settings() else { return };
+        let s = crate::settings::Settings::parse(&text);
+        if let Some(v) = s.volume {
+            self.set_master_volume(v);
+        }
+        if let Some(on) = s.wallpaper {
+            self.set_wallpaper_enabled(on);
+        }
+        if let Some(f) = s.font_scale {
+            self.set_font_scale(f);
+        }
+    }
+
+    /// Hands the current settings to the platform to keep for next time.
+    pub fn save_settings(&self) {
+        let text = crate::settings::Settings::format(self.master_volume(), self.wallpaper_enabled(), self.font_scale());
+        self.platform.save_settings(&text);
     }
 
     pub fn dev_mode(&self) -> bool {

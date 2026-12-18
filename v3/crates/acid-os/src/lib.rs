@@ -40,6 +40,8 @@ pub fn boot(platform: Arc<dyn Platform>) -> Arc<Kernel> {
 
 pub fn boot_with(platform: Arc<dyn Platform>, screen: Screen) -> Arc<Kernel> {
     let kernel = Kernel::with_screen(platform, screen);
+    // Last run's volume, wallpaper and font size, before anything opens.
+    kernel.load_settings();
     kernel.set_runner(runner(APPS_DIR));
     // The full 204 px window, so the dropdown has room (spec 11.4).
     let desktop = kernel.spawn_app(SpawnRequest {

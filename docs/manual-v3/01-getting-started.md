@@ -60,7 +60,8 @@ Then the desktop appears. **Menu** is at the top left. Config's FONT setting
 switches between Normal and Large. The Menu, taskbar and clock change at once.
 Window titles and the apps (Terminal, Editor, File Manager, System Monitor,
 About, Network, Config, Load Cart, Acid Tracker and Sprite Paint) change for
-windows you open afterwards. Games stay as they are.
+windows you open afterwards. Games stay as they are. Config remembers the
+font size, volume and wallpaper the next time Acid OS starts.
 Config's RESTART (press it twice) brings the OS back to the size picker; every open app closes without saving.
 
 The File Manager shows the OS's file system: **Apps** (user apps and built-in utilities), **Games** (games and demos), **Source** (the OS's own code, locked unless Developer Mode is on in Config), **Home** (your files), **Help** and **Tmp**.

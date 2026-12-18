@@ -219,8 +219,9 @@ $env:ACID_OS_DATA = "D:\my-acid-files"
 cargo run --release --manifest-path v3/Cargo.toml -p acid-os
 ```
 
-Inside it, `Home` is what Acid OS shows as **Home**, `Tmp` is **Tmp**, and
-`apps` holds installed carts. To back up your work, copy the user folder.
+Inside it, `Home` is what Acid OS shows as **Home**, `Tmp` is **Tmp**,
+`apps` holds installed carts, and `settings.txt` keeps Config's volume,
+wallpaper and font size for next time (delete it to go back to the defaults). To back up your work, copy the user folder.
 
 ## 6. Installing carts
 

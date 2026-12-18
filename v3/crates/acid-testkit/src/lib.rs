@@ -99,6 +99,7 @@ pub struct FakePlatform {
     carts: Mutex<HostCarts>,
     fs_root: PathBuf,
     restarts: AtomicUsize,
+    settings: Mutex<Option<String>>,
 }
 
 impl FakePlatform {
@@ -117,6 +118,7 @@ impl FakePlatform {
             carts: Mutex::new(HostCarts::with_roots(root.clone(), Vec::new())),
             fs_root: root,
             restarts: AtomicUsize::new(0),
+            settings: Mutex::new(None),
         })
     }
 
@@ -143,6 +145,16 @@ impl FakePlatform {
         *c = HostCarts::with_roots(self.fs_root.clone(), roots);
     }
 
+    /// What save_settings last kept (None until it's called), or, set
+    /// before boot, what load_settings hands back.
+    pub fn saved_settings(&self) -> Option<String> {
+        self.settings.lock().unwrap().clone()
+    }
+
+    pub fn set_saved_settings(&self, text: Option<&str>) {
+        *self.settings.lock().unwrap() = text.map(String::from);
+    }
+
     /// How many times restart() has been asked for.
     pub fn restart_count(&self) -> usize {
         self.restarts.load(Ordering::SeqCst)
@@ -160,6 +172,14 @@ impl FakePlatform {
 }
 
 impl Platform for FakePlatform {
+    fn load_settings(&self) -> Option<String> {
+        self.saved_settings()
+    }
+
+    fn save_settings(&self, text: &str) {
+        self.set_saved_settings(Some(text));
+    }
+
     /// Counts the call and reports success, without restarting anything.
     fn restart(&self) -> bool {
         self.restarts.fetch_add(1, Ordering::SeqCst);

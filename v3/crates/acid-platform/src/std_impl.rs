@@ -78,6 +78,24 @@ impl StdFs {
         Self { root: root.into(), user: Some(user.into()) }
     }
 
+    /// The saved settings, when there's a user directory and they were saved.
+    pub fn load_settings(&self) -> Option<String> {
+        std::fs::read_to_string(self.user.as_ref()?.join(userdata::SETTINGS)).ok()
+    }
+
+    /// Saves the settings in the user directory: written beside it first,
+    /// then renamed over it, so a crash never leaves half a file. A failure
+    /// is reported and otherwise ignored; the settings still apply this run.
+    pub fn save_settings(&self, text: &str) {
+        let Some(user) = &self.user else { return };
+        let path = user.join(userdata::SETTINGS);
+        let tmp = user.join(".settings.txt.new");
+        if let Err(e) = std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, &path)) {
+            let _ = std::fs::remove_file(&tmp);
+            std::eprintln!("Acid OS v3: could not save settings to {}: {e}", path.display());
+        }
+    }
+
     /// Where `path` is on the host disk.
     fn full(&self, path: &str) -> PathBuf {
         // Git checks a symlink out as a small text file where symlinks
@@ -320,6 +338,25 @@ pub fn std_spawn(name: &str, f: TaskFn) -> Result<(), SpawnError> {
 #[cfg(test)]
 mod fs_tests {
     use super::*;
+
+    #[test]
+    fn settings_are_kept_in_the_user_directory_only() {
+        let dir = std::env::temp_dir().join(format!("acid-fs-settings-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let user = dir.join("user");
+        std::fs::create_dir_all(&user).unwrap();
+        let fs = StdFs::with_user_dir(&dir, &user);
+        assert_eq!(fs.load_settings(), None, "nothing saved yet");
+        fs.save_settings("volume = 40\n");
+        fs.save_settings("volume = 60\n");
+        assert_eq!(fs.load_settings().as_deref(), Some("volume = 60\n"), "the last save wins");
+        let names: Vec<String> = std::fs::read_dir(&user).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(names, ["settings.txt"], "no temporary file left behind");
+        let no_user = StdFs::new(&dir);
+        no_user.save_settings("volume = 1\n");
+        assert_eq!(no_user.load_settings(), None, "without a user directory nothing is kept");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn std_fs_size_is_the_file_length() {

@@ -20,6 +20,9 @@ use std::path::{Path, PathBuf};
 pub const HOME: &str = "Home";
 pub const TMP: &str = "Tmp";
 pub const APPS: &str = "apps";
+/// Config's settings (see acid-kernel's settings.rs). Outside Home, Tmp and
+/// apps, so no app reaches it through the file system.
+pub const SETTINGS: &str = "settings.txt";
 /// What `prepare` has copied already, one path a line ("Home/notes.txt",
 /// "apps/x.lua"), so it never copies a file twice.
 pub const SEEDED: &str = ".seeded";
