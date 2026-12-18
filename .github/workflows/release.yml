@@ -16,7 +16,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Linux builds on the oldest supported Ubuntu: the program then needs
+        # only its glibc (2.39, 2024), which is what the release notes promise.
+        # ubuntu-latest would demand a glibc most systems don't have yet.
+        os: [ubuntu-24.04, windows-latest]
     defaults:
       run:
         shell: bash
