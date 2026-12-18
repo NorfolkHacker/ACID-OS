@@ -353,3 +353,7 @@ eq(GWASM.category, "game", "a wasm cart's acid section can say category: game")
 local MWASM = Cartfile.from_cart("m.wasm", WASM_HEAD .. custom("acid", "name: M\nmenu: false\n"), LIBS)
 eq(Cartfile.manifest_text(MWASM), "name = M\nw = 220\nh = 160\nmenu = false\nruntime = wasm\nsource = cart\n",
    "a wasm cart's acid section can say menu: false")
+
+group("a header built to make trimming slow")
+local WIDE = Cartfile.from_cart("wide.cart", "-- name: a" .. (" "):rep(20000) .. "b\n\nW = {}\n", LIBS)
+eq(WIDE ~= nil, true, "a long run of inner spaces parses, it doesn't stop on the pattern budget")

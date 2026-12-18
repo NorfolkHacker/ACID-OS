@@ -52,9 +52,15 @@ local SEL_BG = 0x123322        -- THEME_PANEL's documented button-hover shade
 -- destination path itself.
 local LIB_DIR = "v3/apps/lib"
 
--- Trims leading and trailing whitespace.
+-- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
+-- backtracks quadratically on a long run of inner spaces, and this text
+-- may come from a cart.
 local function strip(s)
-  return s:match("^%s*(.-)%s*$")
+  local a = s:find("%S")
+  if not a then return "" end
+  local b = #s
+  while s:find("^%s", b) do b = b - 1 end
+  return s:sub(a, b)
 end
 
 -- Splits on "\n"; drops trailing empty strings.
@@ -238,7 +244,13 @@ function CartApp:inspect_cart(entry)
     self:redraw()
     return
   end
-  local spec = Cartfile.from_cart(entry.name, text, self:available_libs())
+  -- A hostile header must not take Load Cart down with it.
+  local parsed, spec = pcall(Cartfile.from_cart, entry.name, text, self:available_libs())
+  if not parsed then
+    self.message = "bad header in " .. entry.name
+    self:redraw()
+    return
+  end
   if spec == nil then
     self.message = "no usable app name in " .. entry.name
     self:redraw()
@@ -299,6 +311,13 @@ function CartApp:install()
   if self.spec == nil or self.cart_text == nil then return end
   if self.status == "protected" then
     self.message = "that slot belongs to a built-in app"
+    self:redraw()
+    return
+  end
+  -- A cart under another app's name could pass itself off as that app in
+  -- the Menu and answer to it in Terminal's `run`.
+  if self.name_clash ~= nil then
+    self.message = "another app already has that name"
     self:redraw()
     return
   end

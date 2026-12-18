@@ -341,6 +341,23 @@ impl KernelApi {
         self.ctx.cart && !self.ctx.kernel.has_window(self.ctx.task)
     }
 
+    /// Runs a spawn for this app. A new window takes focus, but a cart that
+    /// didn't have focus mustn't be able to move it: its child could then
+    /// read keys meant for another window. So focus goes back where it was.
+    fn spawning(&self, spawn: impl FnOnce() -> bool) -> bool {
+        let before = self.ctx.kernel.focus();
+        let spawned = spawn();
+        if spawned
+            && self.ctx.cart
+            && before != Some(self.ctx.task)
+            && let Some(t) = before
+            && self.ctx.kernel.has_window(t)
+        {
+            self.ctx.kernel.activate_window(t);
+        }
+        spawned
+    }
+
     pub fn new(ctx: AppContext) -> Self {
         let (x, y) = (ctx.x, ctx.y);
         Self {
@@ -792,9 +809,10 @@ impl AcidApi for KernelApi {
         let Some(i) = index(i) else { return };
         if !self.ctx.cart {
             self.ctx.kernel.activate_index(i);
-        } else if self.ctx.kernel.task_at_index(i) == Some(self.ctx.task) {
-            // Spec §16.2: a cart may raise only its own window. Activate the
-            // cart's own task directly, so the index is looked up only once.
+        } else if self.ctx.kernel.task_at_index(i) == Some(self.ctx.task) && self.ctx.kernel.focus() == Some(self.ctx.task) {
+            // Spec §16.2: a cart may raise only its own window, and only
+            // while it has focus: taking focus would let it read keys the
+            // user is typing into another window.
             self.ctx.kernel.activate_window(self.ctx.task);
         }
     }
@@ -866,14 +884,22 @@ impl AcidApi for KernelApi {
         if self.windowless_cart() {
             return false;
         }
-        index(i).is_some_and(|i| self.ctx.kernel.launch(i, self.ctx.cart))
+        let Some(i) = index(i) else { return false };
+        self.spawning(|| self.ctx.kernel.launch(i, self.ctx.cart))
     }
 
     fn spawn_app(&self, path: &str, w: i32, h: i32, arg: &str) -> bool {
         if (self.ctx.cart && !path.starts_with("v3/apps/")) || self.windowless_cart() {
             return false;
         }
-        self.ctx.kernel.spawn_by_path(path, w, h, non_empty(arg), self.ctx.cart)
+        // A window narrower than its close button can't be closed by the
+        // user, so a cart's windows are at least the resizable minimum.
+        let (w, h) = if self.ctx.cart {
+            (w.max(acid_kernel::layout::RESIZE_MIN_W), h.max(acid_kernel::layout::RESIZE_MIN_H))
+        } else {
+            (w, h)
+        };
+        self.spawning(|| self.ctx.kernel.spawn_by_path(path, w, h, non_empty(arg), self.ctx.cart))
     }
 
     fn composited_frames(&self) -> u32 {
@@ -1560,7 +1586,10 @@ mod tests {
         assert!(cart.window_info(cart_index).unwrap().focused, "focus unchanged");
         built.activate_window(other_index);
         cart.activate_window(cart_index);
-        assert!(cart.window_info(cart_index).unwrap().focused, "own window allowed");
+        assert!(!cart.window_info(cart_index).unwrap().focused, "own window, but focus is elsewhere: it can't take it");
+        built.activate_window(cart_index);
+        cart.activate_window(cart_index);
+        assert!(cart.window_info(cart_index).unwrap().focused, "own window while focused is allowed");
         // Edge indices: nothing happens, nothing is closed.
         for i in [-1, 7] {
             cart.activate_window(i);
@@ -1582,6 +1611,14 @@ mod tests {
         // A built-in still raises it.
         assert!(built.spawn_app("v3/apps/app20.lua", 10, 10, ""));
         assert!(built.window_info(other_index).unwrap().focused, "built-in raises");
+        // A cart without focus may open a window, but focus stays where it
+        // was, and the window is big enough to close.
+        assert!(cart.spawn_app("v3/apps/app21.lua", 1, 1, ""));
+        let _child = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(built.window_info(other_index).unwrap().focused, "the cart's child didn't take focus");
+        let child = (0..8).filter_map(|i| cart.window_info(i)).find(|w| w.app_name == "v3/apps/app21.lua").unwrap();
+        assert_eq!((child.w, child.h), (acid_kernel::layout::RESIZE_MIN_W, acid_kernel::layout::RESIZE_MIN_H));
+        k.close_window(_child.task);
         // Overlay: refused for the cart, still fine for a built-in.
         assert!(!cart.overlay_open());
         assert!(!k.overlay_is_open());

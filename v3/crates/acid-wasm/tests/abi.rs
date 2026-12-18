@@ -118,6 +118,8 @@ impl AcidApi for Rec {
     fn launcher_name(&self, i: i64) -> Option<String> { (i == 0).then(|| "X".into()) }
     fn launcher_spawn(&self, i: i64) -> bool { self.log(format!("launch {i}")); false }
     fn spawn_app(&self, path: &str, w: i32, h: i32, arg: &str) -> bool {
+        // Stands in for any host bug: the guard must turn it into a trap.
+        assert!(path != "panic", "a host bug");
         self.log(format!("spawn {path} {w} {h} [{arg}]"));
         false
     }
@@ -836,6 +838,23 @@ fn launcher_calls() {
             said(0),
         ]
     );
+}
+
+/// A panic inside a host call ends the cart as a trap. Unguarded, it would
+/// abort the whole process on x86-64, where wasmi's handlers can't unwind.
+#[test]
+fn a_panic_in_the_host_is_a_trap_not_an_abort() {
+    let src = r#"(module
+  (import "acid" "spawn_app" (func $sa (param i32 i32 i32 i32 i32 i32) (result i32)))
+  (memory (export "memory") 1)
+  (data (i32.const 0) "panic")
+  (func (export "acid_abi_version") (result i32) i32.const 1)
+  (func (export "acid_on_create") i32.const 0 i32.const 5 i32.const 100 i32.const 50 i32.const 0 i32.const 0 call $sa drop)
+  (func (export "acid_on_event") (param i32 i32 i32 i32))
+  (func (export "acid_on_idle"))
+  (func (export "acid_redraw")))"#;
+    let (end, _) = run(src, vec![], WasmLimits::default());
+    assert!(matches!(&end, CartEnd::Trap(t) if t.contains("host panicked")), "{end:?}");
 }
 
 #[test]

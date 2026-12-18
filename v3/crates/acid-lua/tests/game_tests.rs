@@ -182,7 +182,7 @@ const TRACKER_APP: [&str; 7] = [
 #[test]
 fn tracker_app() {
     let files: Vec<&str> = TRACKER_APP.iter().copied().chain(["v3/tools/test_tracker_app.lua"]).collect();
-    run_suite_with("WIN_W, WIN_H = 480, 320", &with_libs(&files), 64);
+    run_suite_with("WIN_W, WIN_H = 480, 320", &with_libs(&files), 65);
 }
 
 #[test]
@@ -318,12 +318,12 @@ fn editor_scroll() {
 
 #[test]
 fn cartfile() {
-    run_suite(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/tools/test_cart.lua"], 160);
+    run_suite(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/tools/test_cart.lua"], 161);
 }
 
 #[test]
 fn cart_install() {
-    run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_cart_install.lua"]), 79);
+    run_suite(&with_libs(&["v3/tools/game_test_env.lua", "v3/apps/cart/cartfile.lua", "v3/apps/lib/acid_scrollbar.lua", "v3/apps/cart.lua", "v3/tools/test_cart_install.lua"]), 80);
 }
 
 #[test]

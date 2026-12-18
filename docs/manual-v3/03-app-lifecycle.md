@@ -197,7 +197,8 @@ focused never reach you, so their releases won't either.
 Each window has a small queue that holds up to 8 waiting events. If your app
 is slow to collect them, the extra events are dropped rather than holding up
 the system. So a slow callback can lose keys and touches. **Keep your
-callbacks short.**
+callbacks short.** The close event is never lost: if the queue is full, the
+oldest event makes room for it.
 
 ### `on_resize(w, h)`
 

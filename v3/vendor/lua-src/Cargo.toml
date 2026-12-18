@@ -1,9 +1,13 @@
 # Vendored from crates.io lua-src 547.0.0 with one change to Lua 5.4.7's
 # lstrlib.c: a step budget for pattern matching (search for ACID_MATCH_STEPS).
 # Only the Lua 5.4 sources are kept.
+#
+# Cargo doesn't notice edits to the C files, so a build (CI's cache too)
+# would keep the old Lua. After changing them, bump the number after +acid:
+# Cargo.lock changes, and every build compiles Lua again.
 [package]
 name = "lua-src"
-version = "547.0.0"
+version = "547.0.0+acid.2"
 authors = ["Aleksandr Orlenko <zxteam@protonmail.com>"]
 edition = "2021"
 repository = "https://github.com/khvzak/lua-src-rs"

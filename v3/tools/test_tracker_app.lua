@@ -221,7 +221,11 @@ G.E.song.instruments[5] = TrkSong.script("Bad", "../etc/x.snd", "b")
 G.E.inst, G.E.focus = 5, "ins"
 CALLS = {}
 key("e")
-eq({ G.message, #CALLS }, { "not a script path", 0 }, "e won't open a script path outside fsroot")
+eq({ G.message, #CALLS }, { "not a script in Home", 0 }, "e won't open a script path outside fsroot")
+G.E.song.instruments[5] = TrkSong.script("Sys", "Source/desktop.lua", "b")
+CALLS = {}
+key("e")
+eq({ G.message, #CALLS }, { "not a script in Home", 0 }, "e won't open system source from a song")
 G.E.focus = "grid"
 
 group("script instruments and quitting")

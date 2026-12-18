@@ -81,9 +81,25 @@ impl WindowRegistry {
             return false;
         };
         win.z = self.next_z;
-        self.next_z += 1;
         *slot = Some(win);
+        self.compact();
         true
+    }
+
+    /// Renumbers the windows' z 1..=n, keeping their order, and sets
+    /// `next_z` above them. Run after every change, so z stays small
+    /// however many times an app raises itself or sends itself back: an
+    /// endless loop of either would otherwise overflow i32 and wrap the app
+    /// to the top for good.
+    fn compact(&mut self) {
+        let mut order: Vec<(i32, usize)> = self.slots.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|w| (w.z, i))).collect();
+        order.sort();
+        for (n, &(_, i)) in order.iter().enumerate() {
+            if let Some(w) = self.slots[i].as_mut() {
+                w.z = n as i32 + 1;
+            }
+        }
+        self.next_z = order.len() as i32 + 1;
     }
 
     /// Open windows whose app is cart-level.
@@ -113,7 +129,7 @@ impl WindowRegistry {
         match self.by_task_mut(task) {
             Some(w) => {
                 w.z = z;
-                self.next_z += 1;
+                self.compact();
                 true
             }
             None => false,
@@ -136,6 +152,7 @@ impl WindowRegistry {
         let Some(own) = self.by_task(task).map(|w| w.z) else { return false };
         let min = self.slots.iter().flatten().map(|w| w.z).min().unwrap_or(own);
         self.by_task_mut(task).expect("checked above").z = min - 1;
+        self.compact();
         true
     }
 
@@ -176,6 +193,25 @@ mod tests {
             x, y, w, h,
             true,
         )
+    }
+
+    /// Raising or lowering a window forever never overflows z: it stays
+    /// within 1..=n, and the order is still right.
+    #[test]
+    fn endless_raises_and_lowers_keep_z_small() {
+        let mut r = WindowRegistry::new();
+        assert!(r.register(win(1, 0, 0, 100, 100)));
+        assert!(r.register(win(2, 0, 0, 100, 100)));
+        for _ in 0..100_000 {
+            r.send_to_back(TaskId(2));
+        }
+        assert_eq!(r.topmost(), Some(TaskId(1)));
+        for _ in 0..100_000 {
+            r.bring_to_front(TaskId(2));
+        }
+        assert_eq!(r.topmost(), Some(TaskId(2)));
+        assert!(r.slots.iter().flatten().all(|w| (1..=2).contains(&w.z)));
+        assert_eq!(r.next_z, 3);
     }
 
     #[test]

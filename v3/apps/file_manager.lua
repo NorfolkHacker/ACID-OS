@@ -58,8 +58,15 @@ local function ends_with(s, suffix)
   return #s >= #suffix and s:sub(-#suffix) == suffix
 end
 
+-- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
+-- backtracks quadratically on a long run of inner spaces, and this text
+-- may come from a cart.
 local function trim(s)
-  return s:match("^%s*(.-)%s*$")
+  local a = s:find("%S")
+  if not a then return "" end
+  local b = #s
+  while s:find("^%s", b) do b = b - 1 end
+  return s:sub(a, b)
 end
 
 -- A manifest value as the kernel reads it: trimmed, one pair of surrounding

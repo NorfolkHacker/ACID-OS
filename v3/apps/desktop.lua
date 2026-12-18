@@ -365,17 +365,28 @@ function DesktopApp:menu_indices()
   return indices
 end
 
+-- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
+-- backtracks quadratically on a long run of inner spaces, and this text
+-- may come from a cart.
+local function trim(s)
+  local a = s:find("%S")
+  if not a then return "" end
+  local b = #s
+  while s:find("^%s", b) do b = b - 1 end
+  return s:sub(a, b)
+end
+
 function DesktopApp:parse_manifest(path)
   local text = acid_fs_read(path)
   if not text then return nil end
   local fields = {}
   for _, line in ipairs(split_lines(text)) do
-    line = line:match("^%s*(.-)%s*$")
+    line = trim(line)
     if line ~= "" and line:sub(1, 1) ~= "#" then
       local eq = line:find("=", 1, true)
       if eq then
-        local key = line:sub(1, eq - 1):match("^%s*(.-)%s*$")
-        local value = line:sub(eq + 1):match("^%s*(.-)%s*$")
+        local key = trim(line:sub(1, eq - 1))
+        local value = trim(line:sub(eq + 1))
         fields[key] = value
       end
     end

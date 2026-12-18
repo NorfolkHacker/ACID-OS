@@ -633,7 +633,10 @@ else turned it on. Load Cart, a built-in app, may still write or delete a
 cart's own files in `v3/apps` with Developer Mode off: a new slot where none of
 `<name>.app.toml`, `<name>.lua` or `<name>.wasm` exists, or one whose manifest
 says `source = cart`. Built-in apps' files stay locked, and renaming stays
-locked.
+locked. Load Cart also refuses a cart whose name another app already has.
+
+A script in the user folder's `apps/`, where installed carts go, always runs
+cart-level, whatever its manifest says.
 
 The two calls that manage Developer Mode are:
 
@@ -748,8 +751,10 @@ A few other doors a runaway script might try are also closed:
   more than 16,777,216 entries.
 - Repeating an empty string costs nothing.
 - One pattern search (`string.find`, `match`, `gsub`, or one step of
-  `gmatch`) may do about ten million steps of matching. A pattern that would
-  take longer raises `pattern too complex`, which a script can catch.
+  `gmatch`) may do about ten million steps of matching, where every 16
+  characters a long `[set]` or a `%b` scans also count as a step. A pattern
+  that would take longer raises `pattern too complex`, which a script can
+  catch.
 - `print` and error messages reach the terminal with control characters
   replaced by `?`, and cut to 1,000 characters.
 - `acid_fs_read` refuses a file over 32 MB with `nil, "too big"`.
@@ -773,10 +778,12 @@ app carries on.
 | `acid_launcher_spawn`, `acid_spawn_app` | the app they start runs cart-level, even one that would otherwise be built-in |
 | `acid_launcher_spawn`, `acid_spawn_app` | return `false` while 4 or more cart-level windows are open (the cart's own included); nothing is started |
 | `acid_launcher_spawn`, `acid_spawn_app` | return `false` once the cart's own window has been closed, even if the cart is still running |
+| `acid_launcher_spawn`, `acid_spawn_app` | if the cart didn't have focus, focus goes back to the window that had it |
+| `acid_spawn_app` | a width or height below 80×48 is raised to it, so the window is big enough to close |
 | `acid_cart_roots`, `acid_cart_list`, `acid_cart_stat`, `acid_cart_read` | `nil, "not allowed"` |
 | `acid_close_window` | returns `false` |
 | `acid_restart` | returns `false` |
-| `acid_activate_window` | does nothing unless the index is the cart's own window |
+| `acid_activate_window` | does nothing unless the index is the cart's own window and that window already has focus, so a cart can't take focus and read keys typed elsewhere |
 | `acid_overlay_open` | returns `false`, so a cart can never hold the full-screen overlay |
 | `acid_set_font_scale` | does nothing: the font size is the user's setting |
 

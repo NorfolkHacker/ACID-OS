@@ -79,6 +79,13 @@ pub trait Fs: Send + Sync {
     fn resolves_into(&self, path: &str, dir: &str) -> bool {
         path == dir || path.strip_prefix(dir).is_some_and(|rest| rest.starts_with('/'))
     }
+    /// Whether `path` is a file the user installed (a cart in the user
+    /// folder's apps) rather than part of the OS. The kernel never runs
+    /// one at built-in trust, whatever its manifest says, so a manifest
+    /// left empty by a failed write can't promote a cart.
+    fn is_installed(&self, _path: &str) -> bool {
+        false
+    }
 }
 
 /// The OS's two file roots (spec §11.2, §13.2).

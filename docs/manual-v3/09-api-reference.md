@@ -79,7 +79,8 @@ same index [`acid_window_info`](#acid_window_info) uses. Returns nothing.
 
 If the index is out of range, negative or an empty slot, nothing happens.
 
-**Cart:** does nothing unless `index` is the cart's own window.
+**Cart:** does nothing unless `index` is the cart's own window and that
+window already has focus.
 
 ### `acid_active_voice_count`
 

@@ -152,6 +152,17 @@ impl StdFs {
         let inside = self.real_roots().iter().any(|root| real.starts_with(root));
         if inside { Ok(()) } else { Err(FsError::Other("bad path".into())) }
     }
+
+    /// Where a read, list or size really goes: `full` with every symlink
+    /// resolved, refused unless it is inside one of the roots or the
+    /// repository. Without this a link in Home (unzip restores them) would
+    /// let a cart read any file the user can.
+    fn may_see(&self, full: &std::path::Path) -> Result<PathBuf, FsError> {
+        let real = std::fs::canonicalize(full).map_err(map_io)?;
+        let repo = std::fs::canonicalize(&self.root).ok();
+        let inside = self.real_roots().iter().chain(repo.iter()).any(|root| real.starts_with(root));
+        if inside { Ok(real) } else { Err(FsError::Other("bad path".into())) }
+    }
 }
 
 /// A second line of defence under the kernel's path guard: a path is used
@@ -175,6 +186,11 @@ pub(crate) fn map_io(e: std::io::Error) -> FsError {
 }
 
 impl Fs for StdFs {
+    fn is_installed(&self, path: &str) -> bool {
+        let Some(user) = &self.user else { return false };
+        plain(path).is_ok() && path.starts_with("v3/apps/") && self.full(path).starts_with(user.join(userdata::APPS))
+    }
+
     fn resolves_into(&self, path: &str, dir: &str) -> bool {
         if plain(path).is_err() {
             return false;
@@ -185,9 +201,15 @@ impl Fs for StdFs {
 
     fn read(&self, path: &str) -> Result<Vec<u8>, FsError> {
         plain(path)?;
-        let full = self.full(path);
+        let full = self.may_see(&self.full(path))?;
+        let meta = std::fs::metadata(&full).map_err(map_io)?;
+        // Only plain files: opening a FIFO or a device could block the app's
+        // thread inside the host call, where no watchdog can stop it.
+        if !meta.is_file() {
+            return Err(FsError::Other(if meta.is_dir() { "is a directory" } else { "not a file" }.into()));
+        }
         // A huge file would otherwise be read whole and could exhaust memory.
-        if std::fs::metadata(&full).map_err(map_io)?.len() > READ_MAX_BYTES {
+        if meta.len() > READ_MAX_BYTES {
             return Err(FsError::Other("too big".into()));
         }
         let mut data = Vec::new();
@@ -203,10 +225,10 @@ impl Fs for StdFs {
         let mut names: Vec<String> = Vec::new();
         let homes = self.homes_of(dir);
         // The first is the folder itself; the others only add to it.
-        names.extend(std::fs::read_dir(&homes[0]).map_err(map_io)?.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()));
+        names.extend(std::fs::read_dir(self.may_see(&homes[0])?).map_err(map_io)?.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()));
         if dir == "v3/apps" {
             for extra in &homes[1..] {
-                if let Ok(rd) = std::fs::read_dir(extra) {
+                if let Ok(rd) = self.may_see(extra).and_then(|p| std::fs::read_dir(p).map_err(map_io)) {
                     names.extend(rd.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()));
                 }
             }
@@ -218,13 +240,26 @@ impl Fs for StdFs {
 
     fn size(&self, path: &str) -> Result<u64, FsError> {
         plain(path)?;
-        std::fs::metadata(self.full(path)).map(|m| m.len()).map_err(map_io)
+        std::fs::metadata(self.may_see(&self.full(path))?).map(|m| m.len()).map_err(map_io)
     }
 
+    /// Atomic: the data goes to a temporary file beside the target, which
+    /// then replaces it. A failed write (a full disk, say) leaves the old
+    /// file whole, never empty or cut short.
     fn write(&self, path: &str, data: &[u8]) -> Result<(), FsError> {
         plain(path)?;
         self.may_change(path)?;
-        std::fs::write(self.full(path), data).map_err(map_io)
+        let full = self.full(path);
+        let name = full.file_name().ok_or_else(|| FsError::Other("bad path".into()))?;
+        let mut tmp_name = std::ffi::OsString::from(".");
+        tmp_name.push(name);
+        tmp_name.push(".acid-tmp");
+        let tmp = full.with_file_name(tmp_name);
+        let written = std::fs::write(&tmp, data).and_then(|()| std::fs::rename(&tmp, &full));
+        if written.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
+        written.map_err(map_io)
     }
 
     fn rename(&self, from: &str, to: &str) -> Result<(), FsError> {
@@ -274,8 +309,9 @@ impl Fs for StdFs {
 }
 
 pub fn std_spawn(name: &str, f: TaskFn) -> Result<(), SpawnError> {
+    // A thread name may not hold a NUL; std panics on one.
     std::thread::Builder::new()
-        .name(name.to_string())
+        .name(name.replace('\0', "?"))
         .spawn(f)
         .map(|_| ())
         .map_err(|_| SpawnError)
@@ -288,11 +324,11 @@ mod fs_tests {
     #[test]
     fn std_fs_size_is_the_file_length() {
         let dir = std::env::temp_dir().join(format!("acid-fs-size-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("f.txt"), b"hello").unwrap();
+        std::fs::create_dir_all(dir.join("v3/fsroot")).unwrap();
+        std::fs::write(dir.join("v3/fsroot/f.txt"), b"hello").unwrap();
         let fs = StdFs::new(&dir);
-        assert_eq!(fs.size("f.txt"), Ok(5));
-        assert_eq!(fs.size("missing.txt"), Err(FsError::NotFound));
+        assert_eq!(fs.size("v3/fsroot/f.txt"), Ok(5));
+        assert_eq!(fs.size("v3/fsroot/missing.txt"), Err(FsError::NotFound));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -324,6 +360,39 @@ mod fs_tests {
         assert_eq!(fs.rename("v3/fsroot/Home/new.txt", "v3/fsroot/Out/moved.txt"), bad, "rename out is refused");
         assert_eq!(fs.delete("v3/fsroot/Out/keep.txt"), bad, "delete through a link out is refused");
         assert!(root.join("outside/keep.txt").exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reads_follow_links_into_the_roots_and_refuse_links_out() {
+        let root = os_tree("readlinks");
+        let fs = StdFs::new(&root);
+        std::fs::write(root.join("v3/apps/a.lua"), b"x").unwrap();
+        let away = std::env::temp_dir().join(format!("acid-fs-away-{}", std::process::id()));
+        std::fs::create_dir_all(&away).unwrap();
+        std::fs::write(away.join("secret.txt"), b"s").unwrap();
+        std::os::unix::fs::symlink(away.join("secret.txt"), root.join("v3/fsroot/Home/notes.txt")).unwrap();
+        std::os::unix::fs::symlink(&away, root.join("v3/fsroot/Away")).unwrap();
+        assert_eq!(fs.read("v3/fsroot/Source/a.lua"), Ok(b"x".to_vec()), "through the Source link into the apps root");
+        let bad = Err(FsError::Other("bad path".into()));
+        assert_eq!(fs.read("v3/fsroot/Home/notes.txt"), bad, "a file link out");
+        assert_eq!(fs.size("v3/fsroot/Home/notes.txt").err(), bad.clone().err());
+        assert_eq!(fs.read("v3/fsroot/Away/secret.txt"), bad, "a folder link out");
+        assert_eq!(fs.list("v3/fsroot/Away").err(), bad.clone().err());
+        assert_eq!(fs.list("v3/fsroot/Source"), Ok(vec!["a.lua".to_string()]));
+        std::fs::remove_dir_all(&root).unwrap();
+        std::fs::remove_dir_all(&away).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_fifo_is_refused_not_opened() {
+        let root = os_tree("fifo");
+        let fs = StdFs::new(&root);
+        let fifo = root.join("v3/fsroot/Home/pipe.trk");
+        assert!(std::process::Command::new("mkfifo").arg(&fifo).status().unwrap().success());
+        assert_eq!(fs.read("v3/fsroot/Home/pipe.trk"), Err(FsError::Other("not a file".into())), "and does not block");
         std::fs::remove_dir_all(&root).unwrap();
     }
 
@@ -417,6 +486,16 @@ mod fs_tests {
         assert_eq!(fs.rename("v3/fsroot/Home", "v3/fsroot/Tmp/h"), bad, "Home itself can't move");
         std::os::unix::fs::symlink(root.join("outside"), user.join("Home/out")).unwrap();
         assert_eq!(fs.write("v3/fsroot/Home/out/evil.txt", b"x"), bad, "a link out of Home is refused");
+        // A write that fails leaves the old file whole: here the folder
+        // can't take the temporary file.
+        std::fs::write(user.join("Home/keep.txt"), b"old").unwrap();
+        let mut ro = std::fs::metadata(user.join("Home")).unwrap().permissions();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut ro, 0o500);
+        std::fs::set_permissions(user.join("Home"), ro.clone()).unwrap();
+        assert!(fs.write("v3/fsroot/Home/keep.txt", b"new").is_err());
+        std::os::unix::fs::PermissionsExt::set_mode(&mut ro, 0o700);
+        std::fs::set_permissions(user.join("Home"), ro).unwrap();
+        assert_eq!(std::fs::read(user.join("Home/keep.txt")).unwrap(), b"old");
         std::fs::remove_dir_all(&root).unwrap();
     }
 
@@ -433,8 +512,12 @@ mod fs_tests {
         assert_eq!(fs.write("v3/apps/editor.lua", b"-- edited"), Ok(()), "an OS app is changed where it is");
         assert_eq!(std::fs::read(root.join("v3/apps/editor.lua")).unwrap(), b"-- edited");
         assert!(fs.resolves_into("v3/apps/mine.lua", "v3/apps"), "an installed cart is still under Apps");
+        assert!(fs.is_installed("v3/apps/mine.lua"), "an installed cart is never built-in");
+        assert!(!fs.is_installed("v3/apps/editor.lua"), "an OS app is not installed");
+        assert_eq!(fs.list("v3/apps").unwrap().iter().filter(|n| n.ends_with(".acid-tmp")).count(), 0, "a write leaves no temporary file");
         std::fs::write(user.join("apps/editor.lua"), b"-- shadow").unwrap();
         assert_eq!(fs.read("v3/apps/editor.lua"), Ok(b"-- shadow".to_vec()), "the user's copy wins");
+        assert!(fs.is_installed("v3/apps/editor.lua"), "but loses built-in trust");
         assert_eq!(fs.delete("v3/apps/mine.lua"), Ok(()));
         assert!(!user.join("apps/mine.lua").exists());
         std::fs::create_dir_all(root.join("v3/apps/lib")).unwrap();

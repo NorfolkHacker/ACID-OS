@@ -370,6 +370,22 @@ typedef struct MatchState {
 } MatchState;
 
 
+/*
+** Acid OS: one pattern call (find, match, gsub, or one gmatch step) may do
+** at most this much matching work. A crafted pattern can otherwise
+** backtrack for hours inside a single C call, where the app watchdog's
+** instruction hook never runs. Each call of match() is a step, and so is
+** every 16 characters scanned by a [set] or a %b, which loop on their own.
+*/
+#define ACID_MATCH_STEPS 10000000UL
+
+static void acid_charge (MatchState *ms, unsigned long n) {
+  ms->steps += n;
+  if (l_unlikely(ms->steps > ACID_MATCH_STEPS))
+    luaL_error(ms->L, "pattern too complex");
+}
+
+
 /* recursive function */
 static const char *match (MatchState *ms, const char *s, const char *p);
 
@@ -477,7 +493,9 @@ static int singlematch (MatchState *ms, const char *s, const char *p,
     switch (*p) {
       case '.': return 1;  /* matches any char */
       case L_ESC: return match_class(c, uchar(*(p+1)));
-      case '[': return matchbracketclass(c, p, ep-1);
+      case '[':  /* Acid OS: a set is scanned whole for each character */
+        acid_charge(ms, (unsigned long)(ep - p) / 16);
+        return matchbracketclass(c, p, ep-1);
       default:  return (uchar(*p) == c);
     }
   }
@@ -493,7 +511,9 @@ static const char *matchbalance (MatchState *ms, const char *s,
     int b = *p;
     int e = *(p+1);
     int cont = 1;
+    unsigned long scanned = 0;  /* Acid OS */
     while (++s < ms->src_end) {
+      if ((++scanned & 15) == 0) acid_charge(ms, 1);
       if (*s == e) {
         if (--cont == 0) return s+1;
       }
@@ -568,20 +588,12 @@ static const char *match_capture (MatchState *ms, const char *s, int l) {
 }
 
 
-/*
-** Acid OS: one pattern call (find, match, gsub, or one gmatch step) may do
-** at most this much matching work. A crafted pattern can otherwise
-** backtrack for hours inside a single C call, where the app watchdog's
-** instruction hook never runs.
-*/
-#define ACID_MATCH_STEPS 10000000UL
 
 static const char *match (MatchState *ms, const char *s, const char *p) {
   if (l_unlikely(ms->matchdepth-- == 0))
     luaL_error(ms->L, "pattern too complex");
   init: /* using goto to optimize tail recursion */
-  if (l_unlikely(++ms->steps > ACID_MATCH_STEPS))
-    luaL_error(ms->L, "pattern too complex");
+  acid_charge(ms, 1);
   if (p != ms->p_end) {  /* end of pattern? */
     switch (*p) {
       case '(': {  /* start capture */

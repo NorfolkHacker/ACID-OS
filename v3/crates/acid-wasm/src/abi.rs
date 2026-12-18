@@ -19,6 +19,21 @@ use crate::runner::Host;
 /// The module every import lives in (§15.3).
 const MODULE: &str = "acid";
 
+/// Runs one import's body, turning a panic into a trap that ends only the
+/// cart. A panic must not leave the import: on x86-64 wasmi calls imports
+/// from `extern "sysv64"` handlers, which can't unwind, so the whole OS
+/// would abort. Every import goes through here.
+fn guarded<T>(body: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
+    #[cfg(any(test, feature = "std"))]
+    {
+        std::panic::catch_unwind(core::panic::AssertUnwindSafe(body)).unwrap_or_else(|_| Err(Error::new("acid: the host panicked in an import")))
+    }
+    #[cfg(not(any(test, feature = "std")))]
+    {
+        body()
+    }
+}
+
 /// Maps an `AcidApi` error string to the ABI's negative code (§15.3).
 pub fn err_code(e: &str) -> i32 {
     match e {
@@ -216,26 +231,26 @@ fn status(r: Result<(), String>) -> i32 {
 /// Registers every import in the ABI v1 table. A module importing anything else fails to
 /// instantiate, and the runner refuses it.
 pub(crate) fn link(linker: &mut Linker<Host>) -> Result<(), LinkerError> {
-    linker.func_wrap(MODULE, "now_ms", |c: Caller<'_, Host>| c.data().api.now_ms())?;
-    linker.func_wrap(MODULE, "notify_redraw_done", |c: Caller<'_, Host>| c.data().api.notify_redraw_done())?;
+    linker.func_wrap(MODULE, "now_ms", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.now_ms())) })?;
+    linker.func_wrap(MODULE, "notify_redraw_done", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.notify_redraw_done())) })?;
     // Colours are passed as i32 and handed on as u32, as acid-lua does.
     // Draws are charged for the pixels they can touch, before drawing (§15.2).
-    linker.func_wrap(MODULE, "fill_rect", |mut c: Caller<'_, Host>, x: i32, y: i32, w: i32, h: i32, color: i32| -> Result<(), Error> {
+    linker.func_wrap(MODULE, "fill_rect", |mut c: Caller<'_, Host>, x: i32, y: i32, w: i32, h: i32, color: i32| -> Result<(), Error> { guarded(move || {
         let s = screen(&c);
         charge(&mut c, rect_bytes(s, w, h))?;
         c.data().api.fill_rect(x, y, w, h, color as u32);
         Ok(())
-    })?;
-    linker.func_wrap(MODULE, "fill_circle", |mut c: Caller<'_, Host>, x: i32, y: i32, r: i32, color: i32| -> Result<(), Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "fill_circle", |mut c: Caller<'_, Host>, x: i32, y: i32, r: i32, color: i32| -> Result<(), Error> { guarded(move || {
         let s = screen(&c);
         charge(&mut c, circle_bytes(s, r))?;
         c.data().api.fill_circle(x, y, r, color as u32);
         Ok(())
-    })?;
+    }) })?;
     linker.func_wrap(
         MODULE,
         "draw_text",
-        |mut c: Caller<'_, Host>, ptr: i32, len: i32, x: i32, y: i32, fg: i32, bg: i32| -> Result<(), Error> {
+        |mut c: Caller<'_, Host>, ptr: i32, len: i32, x: i32, y: i32, fg: i32, bg: i32| -> Result<(), Error> { guarded(move || {
             // The api is cloned first: the string borrows `c` mutably (it
             // charges fuel) for as long as it is in use. The glyphs are
             // charged on top of the string's bytes.
@@ -246,9 +261,9 @@ pub(crate) fn link(linker: &mut Linker<Host>) -> Result<(), LinkerError> {
             let text = read_str(&mut c, ptr, len)?;
             api.draw_text(text, x, y, fg as u32, bg as u32);
             Ok(())
-        },
+        }) },
     )?;
-    linker.func_wrap(MODULE, "draw_window_frame", |mut c: Caller<'_, Host>, ptr: i32, len: i32| -> Result<(), Error> {
+    linker.func_wrap(MODULE, "draw_window_frame", |mut c: Caller<'_, Host>, ptr: i32, len: i32| -> Result<(), Error> { guarded(move || {
         // The title bar spans at most the screen's width; its text is clipped
         // to the bar, so it is covered by the same area.
         let api = c.data().api.clone();
@@ -257,109 +272,109 @@ pub(crate) fn link(linker: &mut Linker<Host>) -> Result<(), LinkerError> {
         let title = read_str(&mut c, ptr, len)?;
         api.draw_window_frame(title);
         Ok(())
-    })?;
+    }) })?;
     // The border is the window's perimeter, at most the screen's.
-    linker.func_wrap(MODULE, "draw_window_border", |mut c: Caller<'_, Host>| -> Result<(), Error> {
+    linker.func_wrap(MODULE, "draw_window_border", |mut c: Caller<'_, Host>| -> Result<(), Error> { guarded(move || {
         let s = screen(&c);
         charge(&mut c, 2 * (s.0 as u64 + s.1 as u64) * BYTES_PER_PX)?;
         c.data().api.draw_window_border();
         Ok(())
-    })?;
+    }) })?;
     // The user area is at most the whole screen.
-    linker.func_wrap(MODULE, "clear_user_area", |mut c: Caller<'_, Host>| -> Result<(), Error> {
+    linker.func_wrap(MODULE, "clear_user_area", |mut c: Caller<'_, Host>| -> Result<(), Error> { guarded(move || {
         let s = screen(&c);
         charge(&mut c, rect_bytes(s, s.0, s.1))?;
         c.data().api.clear_user_area();
         Ok(())
-    })?;
-    linker.func_wrap(MODULE, "am_i_focused", |c: Caller<'_, Host>| i32::from(c.data().api.am_i_focused()))?;
-    linker.func_wrap(MODULE, "launch_arg", |mut c: Caller<'_, Host>, buf: i32, cap: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "am_i_focused", |c: Caller<'_, Host>| { guarded(move || Ok(i32::from(c.data().api.am_i_focused()))) })?;
+    linker.func_wrap(MODULE, "launch_arg", |mut c: Caller<'_, Host>, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let arg = c.data().api.launch_arg();
         write_out(&mut c, buf, cap, arg.as_bytes())
-    })?;
+    }) })?;
     // Audio (§15.3): thin calls, no cart memory involved.
-    linker.func_wrap(MODULE, "play_note", |c: Caller<'_, Host>, voice: i32, ona: i32, volume: i32| c.data().api.play_note(voice, ona, volume))?;
-    linker.func_wrap(MODULE, "stop_note", |c: Caller<'_, Host>, voice: i32| c.data().api.stop_note(voice))?;
+    linker.func_wrap(MODULE, "play_note", |c: Caller<'_, Host>, voice: i32, ona: i32, volume: i32| { guarded(move || Ok(c.data().api.play_note(voice, ona, volume))) })?;
+    linker.func_wrap(MODULE, "stop_note", |c: Caller<'_, Host>, voice: i32| { guarded(move || Ok(c.data().api.stop_note(voice))) })?;
     linker.func_wrap(
         MODULE,
         "configure_voice",
-        |c: Caller<'_, Host>, voice: i32, route: i32, attack: i32, decay: i32, sustain: i32, release: i32| {
+        |c: Caller<'_, Host>, voice: i32, route: i32, attack: i32, decay: i32, sustain: i32, release: i32| { guarded(move || Ok({
             c.data().api.configure_voice(voice, route, attack, decay, sustain, release)
-        },
+        })) },
     )?;
-    linker.func_wrap(MODULE, "configure_filter", |c: Caller<'_, Host>, cutoff: i32, resonance: i32, mode: i32| {
+    linker.func_wrap(MODULE, "configure_filter", |c: Caller<'_, Host>, cutoff: i32, resonance: i32, mode: i32| { guarded(move || Ok({
         c.data().api.configure_filter(cutoff, resonance, mode)
-    })?;
+    })) })?;
     // The four notes are separate arguments: a note array would need a
     // pointer, and these are the same four i32s the Lua call takes.
     linker.func_wrap(
         MODULE,
         "trigger_arp",
-        |c: Caller<'_, Host>, voice: i32, n0: i32, n1: i32, n2: i32, n3: i32, count: i32, rate_ms: i32| {
+        |c: Caller<'_, Host>, voice: i32, n0: i32, n1: i32, n2: i32, n3: i32, count: i32, rate_ms: i32| { guarded(move || Ok({
             c.data().api.trigger_arp(voice, [n0, n1, n2, n3], count, rate_ms)
-        },
+        })) },
     )?;
-    linker.func_wrap(MODULE, "configure_osc", |c: Caller<'_, Host>, voice: i32, waveform: i32, duty: i32| {
+    linker.func_wrap(MODULE, "configure_osc", |c: Caller<'_, Host>, voice: i32, waveform: i32, duty: i32| { guarded(move || Ok({
         c.data().api.configure_osc(voice, waveform, duty)
-    })?;
-    linker.func_wrap(MODULE, "set_ring_partner", |c: Caller<'_, Host>, voice: i32, partner: i32| c.data().api.set_ring_partner(voice, partner))?;
-    linker.func_wrap(MODULE, "set_volume", |c: Caller<'_, Host>, percent: i32| c.data().api.set_volume(percent))?;
-    linker.func_wrap(MODULE, "get_volume", |c: Caller<'_, Host>| c.data().api.volume())?;
-    linker.func_wrap(MODULE, "active_voice_count", |c: Caller<'_, Host>| c.data().api.active_voice_count())?;
+    })) })?;
+    linker.func_wrap(MODULE, "set_ring_partner", |c: Caller<'_, Host>, voice: i32, partner: i32| { guarded(move || Ok(c.data().api.set_ring_partner(voice, partner))) })?;
+    linker.func_wrap(MODULE, "set_volume", |c: Caller<'_, Host>, percent: i32| { guarded(move || Ok(c.data().api.set_volume(percent))) })?;
+    linker.func_wrap(MODULE, "get_volume", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.volume())) })?;
+    linker.func_wrap(MODULE, "active_voice_count", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.active_voice_count())) })?;
 
     // Overlay and wallpaper.
-    linker.func_wrap(MODULE, "overlay_open", |c: Caller<'_, Host>| i32::from(c.data().api.overlay_open()))?;
+    linker.func_wrap(MODULE, "overlay_open", |c: Caller<'_, Host>| { guarded(move || Ok(i32::from(c.data().api.overlay_open()))) })?;
     // The overlay is screen-sized: clearing it fills every pixel.
-    linker.func_wrap(MODULE, "overlay_clear", |mut c: Caller<'_, Host>| -> Result<(), Error> {
+    linker.func_wrap(MODULE, "overlay_clear", |mut c: Caller<'_, Host>| -> Result<(), Error> { guarded(move || {
         let s = screen(&c);
         charge(&mut c, rect_bytes(s, s.0, s.1))?;
         c.data().api.overlay_clear();
         Ok(())
-    })?;
-    linker.func_wrap(MODULE, "overlay_fill_rect", |mut c: Caller<'_, Host>, x: i32, y: i32, w: i32, h: i32, color: i32| -> Result<(), Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "overlay_fill_rect", |mut c: Caller<'_, Host>, x: i32, y: i32, w: i32, h: i32, color: i32| -> Result<(), Error> { guarded(move || {
         let s = screen(&c);
         charge(&mut c, rect_bytes(s, w, h))?;
         c.data().api.overlay_fill_rect(x, y, w, h, color as u32);
         Ok(())
-    })?;
-    linker.func_wrap(MODULE, "overlay_close", |c: Caller<'_, Host>| c.data().api.overlay_close())?;
-    linker.func_wrap(MODULE, "repaint_region", |mut c: Caller<'_, Host>, x: i32, y: i32, w: i32, h: i32| -> Result<(), Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "overlay_close", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.overlay_close())) })?;
+    linker.func_wrap(MODULE, "repaint_region", |mut c: Caller<'_, Host>, x: i32, y: i32, w: i32, h: i32| -> Result<(), Error> { guarded(move || {
         let s = screen(&c);
         charge(&mut c, rect_bytes(s, w, h))?;
         c.data().api.repaint_region(x, y, w, h);
         Ok(())
-    })?;
-    linker.func_wrap(MODULE, "set_wallpaper_enabled", |c: Caller<'_, Host>, on: i32| c.data().api.set_wallpaper_enabled(on != 0))?;
-    linker.func_wrap(MODULE, "get_wallpaper_enabled", |c: Caller<'_, Host>| i32::from(c.data().api.wallpaper_enabled()))?;
+    }) })?;
+    linker.func_wrap(MODULE, "set_wallpaper_enabled", |c: Caller<'_, Host>, on: i32| { guarded(move || Ok(c.data().api.set_wallpaper_enabled(on != 0))) })?;
+    linker.func_wrap(MODULE, "get_wallpaper_enabled", |c: Caller<'_, Host>| { guarded(move || Ok(i32::from(c.data().api.wallpaper_enabled()))) })?;
 
     // Windows: a record is `name\tx\ty\tw\th\tfocused` (§15.3).
-    linker.func_wrap(MODULE, "window_max", |c: Caller<'_, Host>| c.data().api.window_max())?;
-    linker.func_wrap(MODULE, "screen_w", |c: Caller<'_, Host>| c.data().api.screen_size().0)?;
-    linker.func_wrap(MODULE, "screen_h", |c: Caller<'_, Host>| c.data().api.screen_size().1)?;
-    linker.func_wrap(MODULE, "font_w", |c: Caller<'_, Host>| c.data().api.font_size().0)?;
-    linker.func_wrap(MODULE, "font_h", |c: Caller<'_, Host>| c.data().api.font_size().1)?;
-    linker.func_wrap(MODULE, "window_w", |c: Caller<'_, Host>| c.data().api.window_size().0)?;
-    linker.func_wrap(MODULE, "window_h", |c: Caller<'_, Host>| c.data().api.window_size().1)?;
-    linker.func_wrap(MODULE, "get_font_scale", |c: Caller<'_, Host>| c.data().api.font_scale())?;
-    linker.func_wrap(MODULE, "set_font_scale", |c: Caller<'_, Host>, n: i32| c.data().api.set_font_scale(n))?;
-    linker.func_wrap(MODULE, "draw_line", |mut c: Caller<'_, Host>, x1: i32, y1: i32, x2: i32, y2: i32, color: i32| -> Result<(), Error> {
+    linker.func_wrap(MODULE, "window_max", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.window_max())) })?;
+    linker.func_wrap(MODULE, "screen_w", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.screen_size().0)) })?;
+    linker.func_wrap(MODULE, "screen_h", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.screen_size().1)) })?;
+    linker.func_wrap(MODULE, "font_w", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.font_size().0)) })?;
+    linker.func_wrap(MODULE, "font_h", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.font_size().1)) })?;
+    linker.func_wrap(MODULE, "window_w", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.window_size().0)) })?;
+    linker.func_wrap(MODULE, "window_h", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.window_size().1)) })?;
+    linker.func_wrap(MODULE, "get_font_scale", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.font_scale())) })?;
+    linker.func_wrap(MODULE, "set_font_scale", |c: Caller<'_, Host>, n: i32| { guarded(move || Ok(c.data().api.set_font_scale(n))) })?;
+    linker.func_wrap(MODULE, "draw_line", |mut c: Caller<'_, Host>, x1: i32, y1: i32, x2: i32, y2: i32, color: i32| -> Result<(), Error> { guarded(move || {
         let s = screen(&c);
         charge(&mut c, line_bytes(s, x1, y1, x2, y2))?;
         c.data().api.draw_line(x1, y1, x2, y2, color as u32);
         Ok(())
-    })?;
+    }) })?;
     linker.func_wrap(
         MODULE,
         "fill_triangle",
-        |mut c: Caller<'_, Host>, x1: i32, y1: i32, x2: i32, y2: i32, x3: i32, y3: i32, color: i32| -> Result<(), Error> {
+        |mut c: Caller<'_, Host>, x1: i32, y1: i32, x2: i32, y2: i32, x3: i32, y3: i32, color: i32| -> Result<(), Error> { guarded(move || {
             let s = screen(&c);
             charge(&mut c, triangle_bytes(s, [(x1, y1), (x2, y2), (x3, y3)]))?;
             c.data().api.fill_triangle(x1, y1, x2, y2, x3, y3, color as u32);
             Ok(())
-        },
+        }) },
     )?;
     // Meshes: -1 unknown built-in, -2 bad mesh, -5 too big (§15.3).
-    linker.func_wrap(MODULE, "mesh_builtin", |mut c: Caller<'_, Host>, p: i32, l: i32| -> Result<i32, Error> {
+    linker.func_wrap(MODULE, "mesh_builtin", |mut c: Caller<'_, Host>, p: i32, l: i32| -> Result<i32, Error> { guarded(move || {
         let api = c.data().api.clone();
         let name = String::from(read_str(&mut c, p, l)?);
         // Building a built-in costs host time per face, like a cart's own mesh.
@@ -371,8 +386,8 @@ pub(crate) fn link(linker: &mut Linker<Host>) -> Result<(), LinkerError> {
             Err(e) if e == "too big" => -5,
             Err(_) => -1,
         })
-    })?;
-    linker.func_wrap(MODULE, "mesh_new", |mut c: Caller<'_, Host>, pp: i32, np: i32, fp: i32, nf: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "mesh_new", |mut c: Caller<'_, Host>, pp: i32, np: i32, fp: i32, nf: i32| -> Result<i32, Error> { guarded(move || {
         // The layout and bounds are checked before any memory is read, so a
         // hostile count can neither allocate nor charge past the caps.
         if np < 3 || nf < 0 {
@@ -408,158 +423,158 @@ pub(crate) fn link(linker: &mut Linker<Host>) -> Result<(), LinkerError> {
             Err(e) if e == "too big" => -5,
             Err(_) => -2,
         })
-    })?;
+    }) })?;
     linker.func_wrap(
         MODULE,
         "mesh_draw",
-        |mut c: Caller<'_, Host>, id: i32, x: i32, y: i32, size: i32, rx: i32, ry: i32, rz: i32, mode: i32, color: i32| -> Result<(), Error> {
+        |mut c: Caller<'_, Host>, id: i32, x: i32, y: i32, size: i32, rx: i32, ry: i32, rz: i32, mode: i32, color: i32| -> Result<(), Error> { guarded(move || {
             let px = c.data().api.mesh_draw_cost(id, x, y, size, rx, ry, rz, mode);
             charge(&mut c, mesh_bytes(px))?;
             c.data().api.mesh_draw(id, x, y, size, rx, ry, rz, mode, color as u32);
             Ok(())
-        },
+        }) },
     )?;
-    linker.func_wrap(MODULE, "mesh_free", |c: Caller<'_, Host>, id: i32| c.data().api.mesh_free(id))?;
-    linker.func_wrap(MODULE, "window_info", |mut c: Caller<'_, Host>, index: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    linker.func_wrap(MODULE, "mesh_free", |c: Caller<'_, Host>, id: i32| { guarded(move || Ok(c.data().api.mesh_free(id))) })?;
+    linker.func_wrap(MODULE, "window_info", |mut c: Caller<'_, Host>, index: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let rec = c.data().api.window_info(i64::from(index)).map(|w| {
             let mut s = String::new();
             let _ = write!(s, "{}\t{}\t{}\t{}\t{}\t{}", w.app_name, w.x, w.y, w.w, w.h, u8::from(w.focused));
             s
         });
         out_opt(&mut c, buf, cap, rec)
-    })?;
-    linker.func_wrap(MODULE, "activate_window", |c: Caller<'_, Host>, index: i32| c.data().api.activate_window(i64::from(index)))?;
+    }) })?;
+    linker.func_wrap(MODULE, "activate_window", |c: Caller<'_, Host>, index: i32| { guarded(move || Ok(c.data().api.activate_window(i64::from(index)))) })?;
     // -4 for a cart (spec §16.2); else 1 closed / 0 nothing closed.
-    linker.func_wrap(MODULE, "close_window", |c: Caller<'_, Host>, index: i32| {
+    linker.func_wrap(MODULE, "close_window", |c: Caller<'_, Host>, index: i32| { guarded(move || Ok({
         let api = &c.data().api;
         if api.is_cart() { -4 } else { i32::from(api.close_window(i64::from(index))) }
-    })?;
-    linker.func_wrap(MODULE, "send_self_to_back", |c: Caller<'_, Host>| c.data().api.send_self_to_back())?;
+    })) })?;
+    linker.func_wrap(MODULE, "send_self_to_back", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.send_self_to_back())) })?;
 
     // Launcher: a WASM cart is cart-level, so the api answers register with
     // false (§14.2); the call is still bound so the table mirrors Lua's.
     linker.func_wrap(
         MODULE,
         "launcher_register",
-        |mut c: Caller<'_, Host>, pp: i32, pl: i32, np: i32, nl: i32, w: i32, h: i32, multi: i32, lp: i32, ll: i32| -> Result<i32, Error> {
+        |mut c: Caller<'_, Host>, pp: i32, pl: i32, np: i32, nl: i32, w: i32, h: i32, multi: i32, lp: i32, ll: i32| -> Result<i32, Error> { guarded(move || {
             let api = c.data().api.clone();
             // Each string is copied out before the next read borrows `c`.
             let path = String::from(read_str(&mut c, pp, pl)?);
             let name = String::from(read_str(&mut c, np, nl)?);
             let libs = read_str(&mut c, lp, ll)?;
             Ok(i32::from(api.launcher_register(&path, &name, w, h, multi != 0, libs)))
-        },
+        }) },
     )?;
-    linker.func_wrap(MODULE, "launcher_count", |c: Caller<'_, Host>| c.data().api.launcher_count())?;
-    linker.func_wrap(MODULE, "launcher_path", |mut c: Caller<'_, Host>, index: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    linker.func_wrap(MODULE, "launcher_count", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.launcher_count())) })?;
+    linker.func_wrap(MODULE, "launcher_path", |mut c: Caller<'_, Host>, index: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let s = c.data().api.launcher_path(i64::from(index));
         out_opt(&mut c, buf, cap, s)
-    })?;
-    linker.func_wrap(MODULE, "launcher_name", |mut c: Caller<'_, Host>, index: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "launcher_name", |mut c: Caller<'_, Host>, index: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let s = c.data().api.launcher_name(i64::from(index));
         out_opt(&mut c, buf, cap, s)
-    })?;
+    }) })?;
     // Spawns start a task: a flat charge on top of any bytes (§15.2).
-    linker.func_wrap(MODULE, "launcher_spawn", |mut c: Caller<'_, Host>, index: i32| -> Result<i32, Error> {
+    linker.func_wrap(MODULE, "launcher_spawn", |mut c: Caller<'_, Host>, index: i32| -> Result<i32, Error> { guarded(move || {
         charge(&mut c, FS_CALL_BYTES)?;
         Ok(i32::from(c.data().api.launcher_spawn(i64::from(index))))
-    })?;
+    }) })?;
     linker.func_wrap(
         MODULE,
         "spawn_app",
-        |mut c: Caller<'_, Host>, pp: i32, pl: i32, w: i32, h: i32, ap: i32, al: i32| -> Result<i32, Error> {
+        |mut c: Caller<'_, Host>, pp: i32, pl: i32, w: i32, h: i32, ap: i32, al: i32| -> Result<i32, Error> { guarded(move || {
             charge(&mut c, FS_CALL_BYTES)?;
             let api = c.data().api.clone();
             let path = String::from(read_str(&mut c, pp, pl)?);
             let arg = read_str(&mut c, ap, al)?;
             Ok(i32::from(api.spawn_app(&path, w, h, arg)))
-        },
+        }) },
     )?;
     // Frame counters saturate at i32::MAX rather than wrap negative.
-    linker.func_wrap(MODULE, "composited_frames", |c: Caller<'_, Host>| i32::try_from(c.data().api.composited_frames()).unwrap_or(i32::MAX))?;
-    linker.func_wrap(MODULE, "skipped_frames", |c: Caller<'_, Host>| i32::try_from(c.data().api.skipped_frames()).unwrap_or(i32::MAX))?;
+    linker.func_wrap(MODULE, "composited_frames", |c: Caller<'_, Host>| { guarded(move || Ok(i32::try_from(c.data().api.composited_frames()).unwrap_or(i32::MAX))) })?;
+    linker.func_wrap(MODULE, "skipped_frames", |c: Caller<'_, Host>| { guarded(move || Ok(i32::try_from(c.data().api.skipped_frames()).unwrap_or(i32::MAX))) })?;
 
     // System records, tab-joined (§15.3).
-    linker.func_wrap(MODULE, "local_time", |mut c: Caller<'_, Host>, buf: i32, cap: i32| -> Result<i32, Error> {
+    linker.func_wrap(MODULE, "local_time", |mut c: Caller<'_, Host>, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let t = c.data().api.local_time();
         let mut s = String::new();
         let _ = write!(s, "{}\t{}\t{}\t{}\t{}\t{}", t.year, t.month, t.day, t.hour, t.min, t.sec);
         write_out(&mut c, buf, cap, s.as_bytes())
-    })?;
-    linker.func_wrap(MODULE, "mem_used_kb", |c: Caller<'_, Host>| c.data().api.mem_used_kb())?;
-    linker.func_wrap(MODULE, "network_info", |mut c: Caller<'_, Host>, buf: i32, cap: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "mem_used_kb", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.mem_used_kb())) })?;
+    linker.func_wrap(MODULE, "network_info", |mut c: Caller<'_, Host>, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let n = c.data().api.network_info();
         let mut s = String::new();
         let _ = write!(s, "{}\t{}\t{}", n.host, n.ip, u8::from(n.connected));
         write_out(&mut c, buf, cap, s.as_bytes())
-    })?;
-    linker.func_wrap(MODULE, "refresh_tasks", |c: Caller<'_, Host>| c.data().api.refresh_tasks())?;
-    linker.func_wrap(MODULE, "task_count", |c: Caller<'_, Host>| c.data().api.task_count())?;
-    linker.func_wrap(MODULE, "task_info", |mut c: Caller<'_, Host>, index: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "refresh_tasks", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.refresh_tasks())) })?;
+    linker.func_wrap(MODULE, "task_count", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.task_count())) })?;
+    linker.func_wrap(MODULE, "task_info", |mut c: Caller<'_, Host>, index: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let rec = c.data().api.task_info(i64::from(index)).map(|t| {
             let mut s = String::new();
             let _ = write!(s, "{}\t{}\t{}", t.name, t.state, t.cpu_percent);
             s
         });
         out_opt(&mut c, buf, cap, rec)
-    })?;
+    }) })?;
 
     // Files. Paths are UTF-8 strings; file contents are raw bytes (§15.3).
     // Every byte moved either way goes through read_*/write_out, so it is
     // fuelled; each call also pays FS_CALL_BYTES up front for the syscall.
-    linker.func_wrap(MODULE, "fs_list", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    linker.func_wrap(MODULE, "fs_list", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         charge(&mut c, FS_CALL_BYTES)?;
         let api = c.data().api.clone();
         let r = joined(api.fs_list(read_str(&mut c, p, l)?));
         out_result(&mut c, buf, cap, r)
-    })?;
-    linker.func_wrap(MODULE, "fs_read", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "fs_read", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         charge(&mut c, FS_CALL_BYTES)?;
         let api = c.data().api.clone();
         let r = api.fs_read(read_str(&mut c, p, l)?);
         out_result(&mut c, buf, cap, r)
-    })?;
+    }) })?;
     // A size past i64::MAX saturates to i64::MAX rather than wrap negative
     // into an error code.
-    linker.func_wrap(MODULE, "fs_size", |mut c: Caller<'_, Host>, p: i32, l: i32| -> Result<i64, Error> {
+    linker.func_wrap(MODULE, "fs_size", |mut c: Caller<'_, Host>, p: i32, l: i32| -> Result<i64, Error> { guarded(move || {
         charge(&mut c, FS_CALL_BYTES)?;
         let api = c.data().api.clone();
         Ok(match api.fs_size(read_str(&mut c, p, l)?) {
             Ok(n) => i64::try_from(n).unwrap_or(i64::MAX),
             Err(e) => i64::from(err_code(&e)),
         })
-    })?;
-    linker.func_wrap(MODULE, "fs_write", |mut c: Caller<'_, Host>, p: i32, l: i32, dp: i32, dl: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "fs_write", |mut c: Caller<'_, Host>, p: i32, l: i32, dp: i32, dl: i32| -> Result<i32, Error> { guarded(move || {
         charge(&mut c, FS_CALL_BYTES)?;
         let api = c.data().api.clone();
         let path = String::from(read_str(&mut c, p, l)?);
         let data = read_bytes(&mut c, dp, dl)?;
         Ok(status(api.fs_write(&path, data)))
-    })?;
-    linker.func_wrap(MODULE, "fs_rename", |mut c: Caller<'_, Host>, fp: i32, fl: i32, tp: i32, tl: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "fs_rename", |mut c: Caller<'_, Host>, fp: i32, fl: i32, tp: i32, tl: i32| -> Result<i32, Error> { guarded(move || {
         charge(&mut c, FS_CALL_BYTES)?;
         let api = c.data().api.clone();
         let from = String::from(read_str(&mut c, fp, fl)?);
         let to = read_str(&mut c, tp, tl)?;
         Ok(status(api.fs_rename(&from, to)))
-    })?;
-    linker.func_wrap(MODULE, "fs_delete", |mut c: Caller<'_, Host>, p: i32, l: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "fs_delete", |mut c: Caller<'_, Host>, p: i32, l: i32| -> Result<i32, Error> { guarded(move || {
         charge(&mut c, FS_CALL_BYTES)?;
         let api = c.data().api.clone();
         Ok(status(api.fs_delete(read_str(&mut c, p, l)?)))
-    })?;
+    }) })?;
 
     // Host cart folders: the api refuses them for carts ("not allowed", -4).
-    linker.func_wrap(MODULE, "cart_roots", |mut c: Caller<'_, Host>, buf: i32, cap: i32| -> Result<i32, Error> {
+    linker.func_wrap(MODULE, "cart_roots", |mut c: Caller<'_, Host>, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let r = joined(c.data().api.cart_roots());
         out_result(&mut c, buf, cap, r)
-    })?;
-    linker.func_wrap(MODULE, "cart_list", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "cart_list", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let api = c.data().api.clone();
         let r = joined(api.cart_list(read_str(&mut c, p, l)?));
         out_result(&mut c, buf, cap, r)
-    })?;
-    linker.func_wrap(MODULE, "cart_stat", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "cart_stat", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let api = c.data().api.clone();
         let r = api.cart_stat(read_str(&mut c, p, l)?).map(|(is_dir, size)| {
             let mut s = String::new();
@@ -567,12 +582,12 @@ pub(crate) fn link(linker: &mut Linker<Host>) -> Result<(), LinkerError> {
             s.into_bytes()
         });
         out_result(&mut c, buf, cap, r)
-    })?;
-    linker.func_wrap(MODULE, "cart_read", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> {
+    }) })?;
+    linker.func_wrap(MODULE, "cart_read", |mut c: Caller<'_, Host>, p: i32, l: i32, buf: i32, cap: i32| -> Result<i32, Error> { guarded(move || {
         let api = c.data().api.clone();
         let r = api.cart_read(read_str(&mut c, p, l)?);
         out_result(&mut c, buf, cap, r)
-    })?;
+    }) })?;
     Ok(())
 }
 

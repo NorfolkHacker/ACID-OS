@@ -65,9 +65,15 @@ local function includes(list, value)
   return false
 end
 
--- Trims leading and trailing whitespace.
+-- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
+-- backtracks quadratically on a long run of inner spaces, and this text
+-- may come from a cart.
 local function strip(s)
-  return s:match("^%s*(.-)%s*$")
+  local a = s:find("%S")
+  if not a then return "" end
+  local b = #s
+  while s:find("^%s", b) do b = b - 1 end
+  return s:sub(a, b)
 end
 
 local function to_i(s)

@@ -253,25 +253,36 @@ local function parse_order(f)
 end
 
 -- Text acid_song_parse accepted -> a song, or nil and why.
+-- Trims leading and trailing whitespace. Not `^%s*(.-)%s*$`: that
+-- backtracks quadratically on a long run of inner spaces, and this text
+-- may come from a cart.
+local function trim(s)
+  local a = s:find("%S")
+  if not a then return "" end
+  local b = #s
+  while s:find("^%s", b) do b = b - 1 end
+  return s:sub(a, b)
+end
+
 function TrkSong.parse(text)
   local lines = {}
   for line in (text .. "\n"):gmatch("(.-)\r?\n") do lines[#lines + 1] = line end
   local s = { title = "", speed = 6, instruments = {}, order = nil, loop = 0, patterns = {} }
   local i = 1
   while lines[i] and lines[i]:match("^%s*$") do i = i + 1 end
-  if not lines[i] or lines[i]:match("^%s*(.-)%s*$") ~= "acid-track 2" then
+  if not lines[i] or trim(lines[i]) ~= "acid-track 2" then
     return nil, "not an acid-track 2 file"
   end
   i = i + 1
   while i <= #lines do
     local n = i
-    local line = lines[i]:match("^%s*(.-)%s*$")
+    local line = trim(lines[i])
     i = i + 1
     local word = line:match("^(%S+)")
     if line == "" or line:sub(1, 1) == "#" then
       -- skip
     elseif word == "title" then
-      s.title = line:sub(6):match("^%s*(.-)%s*$")
+      s.title = trim(line:sub(6))
     else
       local f = split(line)
       if not f then return nil, n .. ": bad line" end

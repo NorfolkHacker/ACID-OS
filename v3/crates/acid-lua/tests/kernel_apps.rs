@@ -223,6 +223,20 @@ fn a_backtracking_pattern_is_stopped() { must_end("pattern_backtrack.lua"); }
 fn a_quadratic_pattern_is_stopped() { must_end("pattern_quadratic.lua"); }
 
 #[test]
+fn a_long_set_pattern_is_stopped() { must_end("pattern_set.lua"); }
+
+#[test]
+fn a_balance_pattern_is_stopped() { must_end("pattern_balance.lua"); }
+
+#[test]
+fn ordinary_patterns_over_a_lot_of_text_keep_an_app_alive() {
+    let roomy = acid_lua::VmLimits { built_in_mem: 64 << 20, built_in_ms: 2000, cart_mem: 64 << 20, cart_ms: 2000 };
+    let (k, t) = run_with_limits("pattern_ok.lua", roomy);
+    std::thread::sleep(std::time::Duration::from_millis(1500));
+    assert!(k.with_state(|st| st.windows.by_task(t).is_some()), "the patterns must finish within the budget");
+}
+
+#[test]
 fn table_insert_and_remove_refuse_a_huge_fake_length() { must_end("table_len_loop.lua"); }
 
 #[test]

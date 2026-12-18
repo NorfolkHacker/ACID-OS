@@ -31,12 +31,18 @@ impl EventQueue {
     }
 
     /// Never blocks. A full queue drops the event and returns false --
-    /// the router's best-effort contract.
+    /// the router's best-effort contract -- except Close, which always gets
+    /// in: the oldest event makes room for it. A dropped Close would leave
+    /// an app that is slow to poll running on with no window, where nothing
+    /// could stop it.
     pub fn send(&self, ev: Event) -> bool {
         {
             let mut ring = self.ring.lock();
             if ring.len() >= EVENT_QUEUE_CAP {
-                return false;
+                if ev != Event::Close {
+                    return false;
+                }
+                ring.pop_front();
             }
             ring.push_back(ev);
         }
@@ -73,6 +79,18 @@ mod tests {
 
     fn queue() -> EventQueue {
         EventQueue::new(Arc::new(StdSignal::new()))
+    }
+
+    #[test]
+    fn close_gets_into_a_full_queue() {
+        let q = queue();
+        while q.send(Event::Key { code: 1, pressed: true }) {}
+        assert!(q.send(Event::Close));
+        let mut last = None;
+        while let Some(ev) = q.try_recv() {
+            last = Some(ev);
+        }
+        assert_eq!(last, Some(Event::Close));
     }
 
     #[test]

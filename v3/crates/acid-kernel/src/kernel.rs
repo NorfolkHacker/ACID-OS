@@ -84,6 +84,7 @@ pub fn manifest_flags(platform: &dyn Platform, script_path: &str) -> ManifestFla
     }
     let stem = &script_path[..script_path.len() - if wasm { ".wasm".len() } else { ".lua".len() }];
     let toml = alloc::format!("{stem}.app.toml");
+    let installed = platform.fs().is_installed(script_path);
     match platform.fs().read(&toml) {
         Ok(bytes) => {
             let text = String::from_utf8_lossy(&bytes);
@@ -101,14 +102,14 @@ pub fn manifest_flags(platform: &dyn Platform, script_path: &str) -> ManifestFla
             };
             // A cart never scales its font; it may opt in to resizing.
             ManifestFlags {
-                cart: cart || wasm,
+                cart: cart || wasm || installed,
                 scalable: scalable && !wasm,
                 resizable: has("resizable", "true"),
                 min_w: num("min_w"),
                 min_h: num("min_h"),
             }
         }
-        Err(acid_platform::FsError::NotFound) if wasm => outside,
+        Err(acid_platform::FsError::NotFound) if wasm || installed => outside,
         Err(acid_platform::FsError::NotFound) => ManifestFlags { cart: false, scalable: false, resizable: false, min_w: 0, min_h: 0 },
         Err(_) => outside,
     }
@@ -261,7 +262,9 @@ impl Kernel {
     /// for, when CART_WINDOW_MAX cart-level windows are open), then starts
     /// the app's task, rolling the registration back if it can't start.
     pub fn spawn_app(self: &Arc<Self>, req: SpawnRequest) -> Option<TaskId> {
-        if !window_size_ok(self.screen, req.w, req.h) {
+        // No script has a control character in its name, and a NUL would
+        // panic the platform when it names the app's thread.
+        if req.script_path.chars().any(char::is_control) || !window_size_ok(self.screen, req.w, req.h) {
             return None;
         }
         let flags = manifest_flags(&*self.platform, &req.script_path);

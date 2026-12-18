@@ -227,8 +227,10 @@ end
 function TrackerApp:edit_script()
   local ins = self.E.song.instruments[self.E.inst]
   if ins and ins.kind == "script" then
-    if not TrackerApp.script_path_ok(ins.path) then
-      self.message = "not a script path"
+    -- Only Home: a song (perhaps one a cart wrote) mustn't be able to
+    -- open system source in the trusted Editor.
+    if not TrackerApp.script_path_ok(ins.path) or ins.path:sub(1, 5) ~= "Home/" then
+      self.message = "not a script in Home"
       return
     end
     acid_spawn_app(self.EDITOR_PATH, self.EDITOR_W, self.EDITOR_H, "v3/fsroot/" .. ins.path)

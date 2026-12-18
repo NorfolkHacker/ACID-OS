@@ -64,8 +64,8 @@ pub fn grown_size(screen: Screen, w: i32, h: i32, scale: i32) -> (i32, i32) {
         return (w, h);
     }
     let w2 = w.saturating_mul(scale).min(screen.w);
-    let grown = TITLE_BAR_H.saturating_add((h - TITLE_BAR_H).saturating_mul(scale));
-    let h2 = grown.min(screen.h - DESKTOP_STRIP_H).max(h);
+    let grown = TITLE_BAR_H.saturating_add(h.saturating_sub(TITLE_BAR_H).saturating_mul(scale));
+    let h2 = grown.min(screen.h.saturating_sub(DESKTOP_STRIP_H)).max(h);
     (w2, h2)
 }
 
