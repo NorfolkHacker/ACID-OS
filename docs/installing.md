@@ -172,6 +172,14 @@ Add options after `--` at the end of the command:
 cargo run --release --manifest-path v3/Cargo.toml -p acid-os -- --screen 800x600 --app acid_blocks
 ```
 
+With a downloaded release, put them straight after the program's name, run
+from inside its folder (on Windows, in PowerShell):
+
+```sh
+./acid-os --screen 800x600 --app acid_blocks        # Linux
+.\acid-os.exe --screen 800x600 --app acid_blocks    # Windows
+```
+
 | Option | What it does |
 |---|---|
 | `--screen 640x480` | Skips the picker and uses that size. The others are `640x360`, `800x600` and `1024x600`. |
