@@ -92,6 +92,9 @@ pub fn app_arg(args: impl IntoIterator<Item = String>) -> Option<String> {
         if a == "--app" {
             return it.next();
         }
+        if let Some(v) = a.strip_prefix("--app=") {
+            return Some(v.to_string());
+        }
     }
     None
 }
@@ -139,6 +142,13 @@ mod tests {
 
     fn args(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn app_arg_takes_either_spelling() {
+        assert_eq!(app_arg(args(&["--app", "acid_blocks"])), Some(String::from("acid_blocks")));
+        assert_eq!(app_arg(args(&["--app=acid_blocks"])), Some(String::from("acid_blocks")));
+        assert_eq!(app_arg(args(&["--screen", "800x600"])), None);
     }
 
     #[test]

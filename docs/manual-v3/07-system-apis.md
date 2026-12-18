@@ -430,23 +430,16 @@ local n = acid_get_font_scale()       -- 1 Normal, 2 Large
 acid_set_font_scale(2)
 ```
 
-All three are **system-wide settings that belong to the Config app**. Read
-them as much as you like, but think twice before changing them: a change by a
-built-in app is saved and still applies the next time Acid OS starts.
+All three are **system-wide settings that belong to Config**: leave them to
+it. A built-in app's change is saved for next time; a cart's lasts until Acid
+OS quits, and `acid_set_font_scale` does nothing for a cart. If your app is
+loud, scale your own note volumes; if you want a plain background, draw one.
 
 `acid_get_font_scale()` and `acid_set_font_scale(n)` are Config's FONT setting
 (1 is Normal, 2 is Large). It applies to apps opened afterwards that opted in
 with `font = scalable`, and to every window's title. It never changes a window
 that is already open. The desktop is the exception: its Menu, taskbar and
 clock follow the setting at once.
-
-An app that turns the user's volume down because it's loud, or turns their
-wallpaper off because it wants a plain background, is misbehaving. Scale your
-own note volumes and draw your own background instead.
-
-Carts can call the volume and wallpaper calls too, so leaving those alone is
-up to each app. A cart's change lasts only until Acid OS quits; it is never
-saved. `acid_set_font_scale` does nothing for a cart.
 
 ## 7.8 The file system
 
@@ -638,9 +631,6 @@ cart's own files in `v3/apps` with Developer Mode off: a new slot where none of
 `<name>.app.toml`, `<name>.lua` or `<name>.wasm` exists, or one whose manifest
 says `source = cart`. Built-in apps' files stay locked, and renaming stays
 locked. Load Cart also refuses a cart whose name another app already has.
-
-A script in the user folder's `apps/`, where installed carts go, always runs
-cart-level, whatever its manifest says.
 
 The two calls that manage Developer Mode are:
 

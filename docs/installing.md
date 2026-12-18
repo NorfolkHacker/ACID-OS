@@ -40,7 +40,7 @@ download for each system. Unpack it anywhere and run the program inside:
 place ([section 5](#5-where-your-files-are-kept)). To upgrade, unpack the new
 release and delete the old folder: your files aren't in it.
 
-The rest of this guide is for building it yourself.
+Sections 1–3, 7, 9 and 10 are only for building it yourself.
 
 ## 1. Install the tools
 
@@ -161,9 +161,6 @@ wait three seconds for the default. Then the desktop appears.
 - Games, demos, Sprite Paint and Acid Tracker open from the **File Manager**'s
   **Apps** and **Games** folders.
 
-Always start Acid OS from the top folder of the repository. It finds its
-apps by paths relative to that folder, so from anywhere else no app opens.
-
 ## 4. Options
 
 Add options after `--` at the end of the command:
@@ -172,8 +169,8 @@ Add options after `--` at the end of the command:
 cargo run --release --manifest-path v3/Cargo.toml -p acid-os -- --screen 800x600 --app acid_blocks
 ```
 
-With a downloaded release, put them straight after the program's name, run
-from inside its folder (on Windows, in PowerShell):
+With a downloaded release, put them after the program's name (on Windows, in
+PowerShell):
 
 ```sh
 ./acid-os --screen 800x600 --app acid_blocks        # Linux
@@ -302,7 +299,7 @@ explains how to write your own.
 
 Acid OS installs nothing outside the two folders it uses.
 
-1. Delete the repository folder (`ACID-OS`).
+1. Delete the repository folder (`ACID-OS`), or the unpacked release folder.
 2. Delete your user folder, if you don't want your files any more
    ([section 5](#5-where-your-files-are-kept)).
 3. If you only installed Rust for Acid OS, `rustup self uninstall` removes it.

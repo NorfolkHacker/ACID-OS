@@ -2,8 +2,7 @@
 
 [← Cookbook](08-cookbook.md) · [Contents](README.md) · [Next: WASM carts →](10-wasm-carts.md)
 
-This chapter lists every function Acid OS gives your app. There are **63** of
-them. Each one is a plain global Lua function, so you can call it from anywhere
+This chapter lists every function Acid OS gives your app. Each one is a plain global Lua function, so you can call it from anywhere
 by name, with no object in front.
 
 You pass in plain integers, numbers, strings and booleans, and you get plain
@@ -1260,6 +1259,8 @@ rate, whatever events arrive. Made for games. [Chapter 6](06-games.md).
 local keys = {
   ENTER = 257, BACKSPACE = 258, ESCAPE = 259, TAB = 260, DELETE = 261,
   UP = 262, DOWN = 263, LEFT = 264, RIGHT = 265,
+  F1 = 266, F2 = 267, F3 = 268, F4 = 269, F5 = 270, F6 = 271,
+  F7 = 272, F8 = 273, F9 = 274, F10 = 275, F11 = 276, F12 = 277,
 }
 ```
 
@@ -1359,7 +1360,7 @@ constants.
 
 | | |
 |---|---|
-| Screen | 640 × 480 by default; 640 × 360 or 800 × 600 ([`acid_screen_size`](#acid_screen_size)) |
+| Screen | 640 × 480 by default; 640 × 360, 800 × 600 or 1024 × 600 ([`acid_screen_size`](#acid_screen_size)) |
 | Window slots | 8 |
 | Launcher registry | 48 apps |
 | Tracked tasks | 16 |

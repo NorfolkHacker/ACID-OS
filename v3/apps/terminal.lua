@@ -22,7 +22,13 @@ local function split_path(path)
   return parts
 end
 
-local function strip(s) return (s:match("^%s*(.-)%s*$")) end
+local function strip(s)
+  local a = s:find("%S")
+  if not a then return "" end
+  local b = #s
+  while s:find("^%s", b) do b = b - 1 end
+  return s:sub(a, b)
+end
 
 local CW, CH = acid_font_size()
 

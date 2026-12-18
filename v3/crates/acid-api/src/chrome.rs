@@ -1,4 +1,4 @@
-//! Window chrome: a THEME_PANEL title bar with the title at (4, 4) and the close
+//! Window chrome: a THEME_PANEL title bar with the title at x = 4 (`title_text_y` gives y) and the close
 //! dot at (w - 8, 8), a 1 px THEME_HARD border, and r = 3 rounded corners.
 
 use acid_gfx::Canvas;

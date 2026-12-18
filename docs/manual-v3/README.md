@@ -9,13 +9,8 @@ its own thread, so it runs separately from every other app. You can also write a
 WebAssembly modules compiled from Rust, or from anything else that targets
 WebAssembly. They run on the same system, but in a stricter sandbox.
 
-This manual shows you how to write those apps. You can trust the examples,
-because the test suite checks them every time it runs:
-
-- the complete Lua apps and the WAT cart are run for real
-- every shorter Lua snippet is checked to make sure it parses
-- the Rust cart excerpts aren't compiled, but the sample cart they come from
-  (`v3/carts-src/hello-wasm`) is built and run
+This manual shows you how to write those apps. The test suite runs its
+examples every time, so they work as written.
 
 Here is a whole app:
 

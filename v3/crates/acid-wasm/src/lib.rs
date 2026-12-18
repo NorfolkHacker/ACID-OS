@@ -159,7 +159,7 @@ fn log(line: &str) {
 fn log(_line: &str) {}
 
 /// The `AppRunner` for `.wasm` scripts (§15.2). A WASM cart is always
-/// cart-level (`app_is_cart` only trusts `.lua`), so `KernelApi` applies the
+/// cart-level (`manifest_flags` only trusts `.lua`), so `KernelApi` applies the
 /// cart rules to its calls. Every way a cart ends returns from the runner,
 /// which is what removes its window.
 pub fn wasm_runner(limits: WasmLimits) -> AppRunner {

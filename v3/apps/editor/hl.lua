@@ -30,7 +30,6 @@ for _, w in ipairs({ "and", "break", "do", "else", "elseif", "end", "false",
                      "while" }) do
   KEYWORD_SET[w] = true
 end
-Hl.KEYWORDS = KEYWORD_SET
 
 -- One character at the 0-based index i, or "" past either end.
 local function at(line, i)

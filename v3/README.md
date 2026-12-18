@@ -67,25 +67,10 @@ There are two kinds:
 
 ### Building a WASM cart
 
-WASM carts are written in Rust using the `acid-cart` crate in
-`carts-src/acid-cart`. You implement its `Cart` trait, name your type in the
-`acid_cart!` macro, and put the cart's header in a
-`#[unsafe(link_section = "acid")]` static. Load Cart reads that header to
-learn the cart's name and settings.
-
-`carts-src` is its own workspace, so building the OS never needs the
-WebAssembly target. To build carts, install it first
-(`rustup target add wasm32-unknown-unknown`, or `sudo pacman -S rust-wasm` on
-Arch). Then, to build the example and copy it where Load Cart will find it:
-
-```sh
-cargo build --manifest-path v3/carts-src/Cargo.toml --release \
-  --target wasm32-unknown-unknown -p hello-wasm
-cp v3/carts-src/target/wasm32-unknown-unknown/release/hello_wasm.wasm v3/carts/
-```
-
-The [manual's WASM chapter](../docs/manual-v3/10-wasm-carts.md) covers the
-details.
+WASM carts are written in Rust with the `acid-cart` crate in
+`carts-src/acid-cart`, a separate workspace so the OS never needs the
+WebAssembly target. The [manual's WASM chapter](../docs/manual-v3/10-wasm-carts.md)
+shows how to write and build one.
 
 ## Testing
 
@@ -93,12 +78,9 @@ details.
 cargo test --manifest-path v3/Cargo.toml --workspace
 ```
 
-On Linux you'll need pkg-config and the ALSA development package
-(`libasound2-dev`, `alsa-lib-devel` or `alsa-lib`, depending on your distro);
-on Windows, the Visual Studio C++ build tools.
-[Installing Acid OS](../docs/installing.md) has the details for both. You'll
-also need the WebAssembly target, because the tests build the example cart from source. If the target is
-missing, that one test fails and tells you why.
+It needs the tools from [Installing Acid OS](../docs/installing.md), plus the
+WebAssembly target, because one test builds the example cart from source
+(without the target, that test fails and says why).
 
 A few things the tests check that are worth knowing about:
 

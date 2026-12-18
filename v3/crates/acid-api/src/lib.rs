@@ -12,7 +12,6 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use core::sync::atomic::{AtomicI32, Ordering};
 
 use acid_kernel::AppContext;
 use acid_kernel::event::Event;
@@ -90,9 +89,8 @@ impl MeshStore {
     /// Stores a mesh, or "too big" at the mesh-count or total-points limit,
     /// or once the ids run out (they are never reused).
     fn add(&mut self, m: Mesh) -> Result<i32, String> {
-        if self.map.len() >= MESH_MAX || self.total_points + m.points().len() > MESH_TOTAL_POINTS_MAX {
-            return Err(String::from("too big"));
-        }
+        // Checked again here: the lock was dropped since `room_for`.
+        self.room_for(m.points().len())?;
         let id = self.next_id;
         self.next_id = id.checked_add(1).ok_or_else(|| String::from("too big"))?;
         self.total_points += m.points().len();
@@ -324,8 +322,6 @@ fn fs_error(e: FsError) -> String {
 /// The real implementation, bound to one app's window.
 pub struct KernelApi {
     ctx: AppContext,
-    window_x: AtomicI32,
-    window_y: AtomicI32,
     /// Lock order: this store, then the canvas, never the reverse
     /// (`mesh_draw` holds this while `draw` takes the canvas).
     meshes: Mutex<MeshStore>,
@@ -362,11 +358,8 @@ impl KernelApi {
     }
 
     pub fn new(ctx: AppContext) -> Self {
-        let (x, y) = (ctx.x, ctx.y);
         Self {
             ctx,
-            window_x: AtomicI32::new(x),
-            window_y: AtomicI32::new(y),
             meshes: Mutex::new(MeshStore::new()),
             frame: Mutex::new(None),
             sound: Mutex::new(SoundStore::new()),
@@ -485,19 +478,10 @@ impl KernelApi {
         &self.ctx
     }
 
-    /// Where this app last heard its window is (updated by Moved).
-    pub fn window_pos(&self) -> (i32, i32) {
-        (self.window_x.load(Ordering::SeqCst), self.window_y.load(Ordering::SeqCst))
-    }
-
     fn map(&self, ev: Event) -> PolledEvent {
         match ev {
             Event::Close => PolledEvent::Close,
-            Event::Moved { x, y } => {
-                self.window_x.store(x, Ordering::SeqCst);
-                self.window_y.store(y, Ordering::SeqCst);
-                PolledEvent::Moved
-            }
+            Event::Moved { .. } => PolledEvent::Moved,
             Event::Resized { w, h } => PolledEvent::Resized { w, h },
             Event::Key { code, pressed } => PolledEvent::Key { code, pressed },
             Event::Touch { x, y, pressed } => PolledEvent::Touch { x, y, pressed },
@@ -1401,7 +1385,6 @@ mod tests {
         assert_eq!(api.poll_event(100), Some(PolledEvent::Key { code: 65, pressed: false }));
         assert_eq!(api.poll_event(100), Some(PolledEvent::Touch { x: 1, y: 2, pressed: false }));
         assert_eq!(api.poll_event(100), Some(PolledEvent::Moved));
-        assert_eq!(api.window_pos(), (7, 8), "Moved updates the app's idea of its position");
         assert_eq!(api.poll_event(100), Some(PolledEvent::Close));
     }
 

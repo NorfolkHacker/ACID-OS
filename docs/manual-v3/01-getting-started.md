@@ -2,127 +2,37 @@
 
 [← Contents](README.md) · [Next: Apps and manifests →](02-apps-and-manifests.md)
 
-You write and test apps on the **hosted build**: the whole OS as one ordinary
-program that runs in a window on your desktop. It isn't a simulator. The
-kernel, the window system, the synthesiser and the Lua VMs are all the real
-thing. Only the screen, the mouse and keyboard, and the sound device are
-borrowed from your computer.
-
-All you need is a Rust toolchain and a Linux or Windows desktop.
+You write and test apps on the **hosted build**: the real OS, running in a
+window on your Linux or Windows desktop.
 
 ## 1.1 Build and run
 
-### Dependencies
-
-You need:
-
-- a current stable Rust (1.88 or newer, for the 2024 edition and let chains)
-- on Linux, `pkg-config` and the ALSA development package, because the sound
-  output is built on ALSA (through the `cpal` and `alsa-sys` crates)
-- on Windows, the Visual Studio C++ build tools, which the Rust installer
-  offers to install. Sound uses WASAPI, which is part of Windows, so there's
-  nothing else to add
-
-[Installing Acid OS](../installing.md) walks through both, step by step. In
-short, on Linux:
-
-```sh
-# Debian / Ubuntu
-sudo apt install build-essential pkg-config libasound2-dev
-# Arch
-sudo pacman -S base-devel alsa-lib
-```
-
-There are no submodules, so Cargo fetches everything else for you. The
-WebAssembly runtime is a pure Rust crate; the Lua VM compiles the bundled Lua
-5.4 C sources, which is what the C compiler (from those packages on Linux, or
-the build tools on Windows) is for.
-
-On SteamOS the two packages above are already present, but the OS image ships
-without the C library headers, so that Lua build fails with
-`limits.h: No such file or directory`. Run `scripts/refresh-sysroot.sh` from
-the top of the repository: it puts the headers in your home folder, where an OS
-update cannot wipe them, and writes the `.cargo/config.toml` that points the
-compiler at them.
-
-### Build and run
-
-From the top folder of the repository:
+Install the tools as in [Installing Acid OS](../installing.md#1-install-the-tools),
+then, from the top folder of the repository:
 
 ```sh
 cargo run --manifest-path v3/Cargo.toml -p acid-os
 ```
 
-A window titled "Acid OS v3" opens on the screen-size picker: 640×480 (the
-default), 640×360, 800×600 or 1024×600. Choose with the arrow keys and Enter or a click,
-or wait three seconds for the default. `-- --screen 800x600` skips the picker.
-Then the desktop appears. **Menu** is at the top left. Config's FONT setting
-switches between Normal and Large. The Menu, taskbar and clock change at once.
-Window titles and the apps (Terminal, Editor, File Manager, System Monitor,
-About, Network, Config, Load Cart, Acid Tracker and Sprite Paint) change for
-windows you open afterwards. Games stay as they are. Config remembers the
-font size, volume and wallpaper the next time Acid OS starts.
-Config's RESTART (press it twice) brings the OS back to the size picker; every open app closes without saving.
+Without `--release` it builds faster and runs slower, which suits
+development. Always start it from the top folder: it finds apps by paths
+relative to it.
 
-The File Manager shows the OS's file system: **Apps** (user apps and built-in utilities), **Games** (games and demos), **Source** (the OS's own code, locked unless Developer Mode is on in Config), **Home** (your files), **Help** and **Tmp**.
+The size picker comes first (`-- --screen 800x600` skips it), then the
+desktop, with **Menu** at the top left. The File Manager shows the OS's file
+system: **Apps** (user apps and built-in utilities), **Games**, **Source**
+(the OS's own code, locked unless Developer Mode is on in Config), **Home**
+(your files), **Help** and **Tmp**.
 
-### Where your files are kept
-
-Your own files aren't kept in the repository, so upgrading Acid OS
-(`git pull`, or a fresh clone) never touches them. They live in a **user
-folder**, `~/.local/share/acid-os/` by default on Linux (or
-`$XDG_DATA_HOME/acid-os/` if you've set that) and `%APPDATA%\acid-os\` on
-Windows. The terminal (or PowerShell window) you start Acid OS from prints
-where it is:
-
-| In the user folder | What it holds | Seen in Acid OS as |
-|---|---|---|
-| `Home/` | Everything you save: songs, sprites, notes, scripts | **Home** |
-| `Tmp/` | Scratch files | **Tmp** |
-| `apps/` | Carts installed with Load Cart, and apps you add yourself | **Apps** and **Games**, with the built-in ones |
-
-The first time it runs, Acid OS copies the starter files from the
-repository's `v3/fsroot/Home` into your `Home`. After an upgrade it copies
-in only the starter files that are new. It never replaces a file you've
-changed, and never brings back one you've deleted. Carts installed into
-`v3/apps` by older versions are copied into `apps/` the same way.
-
-To keep the user folder somewhere else, start Acid OS with
-`-- --data FOLDER`, or set `ACID_OS_DATA`. To back up everything you've
-made, copy the user folder.
-
-Try **Acid Spin**: spinning 3D shapes. It isn't in the Menu. Open File
-Manager, go into the **Apps** folder and click its name. Left and Right
-change the shape, Up and Down the speed, Space cycles wire, solid and both, and
-you can resize its window.
-
-**AcidStorm** opens from the **Games** folder: an arena shooter over an acid plasma
-background. Hold W, A, S and D to move and the arrows to fire; hold two for a
-diagonal. Or hold the pointer down to fire at it. P pauses. Rescue the humans
-and clear the robots to finish a wave.
-
-**Acid Snake** is in the **Games** folder. The arrows or W, A, S and D turn (a tap
-turns towards it), P pauses. Every fifth pellet brings a rainbow pellet for a
-few seconds: it's worth five times as much and sets the snake's colours
-spinning.
-
-**Acid Invaders** is in **Games** too. Hold Left/A or Right/D to move. Space, Up or W
-fires, and holding it keeps firing. Holding the pointer slides the cannon
-under it, and a tap fires. Shoot the saucer for a
-few seconds of rainbow triple shot.
-
-**Acid Rocks** is a vector rock shooter in **Games**. Hold Left/A or Right/D to turn and
-Up/W to thrust. Space fires (hold it to keep firing) and Down/S jumps through
-hyperspace. Hold the pointer to turn towards it and fire.
-
-> **Run it from the top folder of the repository.** Acid OS finds app scripts
-> by a path relative to that folder (`v3/apps/<name>.lua`). Run it from
-> anywhere else and no app will launch.
+Your files, and carts you install, live in a user folder outside the
+repository ([where it is](../installing.md#5-where-your-files-are-kept)).
+Starter files from `v3/fsroot/Home` are copied into it the first time, and
+new ones after an upgrade; a file you've changed is never replaced.
 
 ### Opening one app directly: `--app`
 
-There are three command-line flags: `--screen` and `--data`, described
-above, and `--app`. `--app <name>` boots the desktop as usual and
+There are three command-line flags: `--screen`, `--data`
+([both here](../installing.md#4-options)) and `--app`. `--app <name>` boots the desktop as usual and
 then opens `v3/apps/<name>.lua` as well, raised and focused. Its size and
 settings come from `v3/apps/<name>.app.toml`.
 
@@ -154,9 +64,10 @@ A few things to know:
 | Closing the host window | Ends the process |
 
 Keys arrive already worked out for you. Shift gives you the character that
-would be typed (`A`, `!`). The arrows, Enter, Backspace, Escape, Tab and Delete
-arrive as `AcidKeys` constants ([chapter 3](03-app-lifecycle.md#31-the-callbacks)).
-Ctrl, Alt and the function keys are ignored.
+would be typed (`A`, `!`). The arrows, Enter, Backspace, Escape, Tab, Delete
+and F1–F12 arrive as `AcidKeys` constants
+([chapter 3](03-app-lifecycle.md#31-the-callbacks)). Ctrl, Alt, Home, End and
+the other keys are ignored.
 
 Windows with a small grip in their bottom-right corner can be resized by dragging it; an outline shows the new size until you let go.
 
@@ -175,21 +86,16 @@ This manual is tested too. `cargo test --manifest-path v3/Cargo.toml -p acid-os
 --test manual` runs every complete example in these chapters and checks that
 every shorter fragment parses.
 
-## 1.2 There is no hardware build
-
-This build only runs hosted, on an x64 desktop, and nothing in the manual needs
-a device. But Acid OS is still designed for small hardware: a 640×480 screen (640×360 at the smallest),
-at most 8 windows, one task per app. So keep one rule in mind: **an app should
-be small and polite.** [§8](08-cookbook.md) covers the conventions.
-
-## 1.3 Your first app
+## 1.2 Your first app
 
 An app is **two files** in `v3/apps/` with the same base name: a Lua script and
-a manifest.
+a manifest. Acid OS is built for small machines (a 640×480 screen, at most 8
+windows), so **an app should be small and polite**: [chapter 8](08-cookbook.md)
+has the conventions.
 
 `v3/apps/` is the OS's own folder in the repository. Acid OS also shows
 the files in your user folder's `apps/` there
-([§1.1](#where-your-files-are-kept)), so to keep an app safe from
+([where it is](../installing.md#5-where-your-files-are-kept)), so to keep an app safe from
 upgrades, put its two files in the user folder's `apps/` instead. It
 appears in the Menu just the same. The examples below use `v3/apps/`.
 
@@ -268,7 +174,7 @@ The Menu looks in `v3/apps/` for `*.app.toml` files each time Acid OS starts.
 So a new app needs a restart (or `--app`), but never a rebuild. Your app isn't
 part of the Rust program, so Cargo has nothing to recompile.
 
-## 1.4 What just happened
+## 1.3 What just happened
 
 1. When Acid OS started, `desktop.lua` looked in `v3/apps/` for `*.app.toml`
    manifests and registered each one it could read as launchable.
@@ -301,7 +207,7 @@ a line in the same terminal:
 Apps installed as carts get tighter limits: 16 MB and 1 second. See
 [§2.6](02-apps-and-manifests.md#26-built-in-and-cart-level-apps).
 
-## 1.5 The development loop
+## 1.4 The development loop
 
 Your script is loaded **from disk** every time the app starts. So:
 
@@ -323,17 +229,9 @@ right edge when there's more than fits. Drag its thumb, or click above or
 below the thumb to move a screenful. In Terminal it scrolls back through
 older output, and typing brings you back to the bottom.
 
-**Sprite Paint** draws pixel-art sprites, with animation frames, and saves
-them as `.spr` files in `Home`. Like the games, it isn't in the Menu: open
-it from the File Manager's **Apps** folder, or open any `.spr` file, such as
-`Home/acid_ship.spr`, to edit it. Your apps can load sprites with
-`AcidSprite.load` ([§4.6](04-graphics.md#sprite-files)).
-
-**Acid Tracker** writes music: eight tracks and up to 64 patterns, saved as `.trk`
-files. Open it from the File Manager's **Apps** folder, or any `.trk` file in the File Manager,
-such as `Home/music/acid_groove.trk`, and press F1 to play it. You can also
-play a song or a `.snd` sound from the Terminal with `play Home/music/acid_groove.trk`.
-See [chapter 11](11-music.md).
+To make art and music for your apps, use **Sprite Paint**
+([§4.6](04-graphics.md#sprite-files)) and **Acid Tracker**
+([chapter 11](11-music.md)). Both open from the File Manager's **Apps** folder.
 
 ---
 

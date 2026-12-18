@@ -449,7 +449,7 @@ function FileManagerApp:launch_manifest(name, dir)
   local path = dir .. "/" .. name
   -- This pcall covers the read and the parse, and also the spawn's
   -- integer conversion, which can raise on a digit run beyond i32.
-  local ok = pcall(function()
+  pcall(function()
     local fields = self:read_manifest(path)
     if not fields then error("unreadable") end
     if not (fields["w"] and fields["h"]) then return end
@@ -461,7 +461,6 @@ function FileManagerApp:launch_manifest(name, dir)
     -- canonical v3/apps form (see AcidApp:canonical_app_path).
     acid_spawn_app(self:canonical_app_path(script_path), to_i(fields["w"]), to_i(fields["h"]), "")
   end)
-  if not ok then return end
 end
 
 function FileManagerApp:go_up()

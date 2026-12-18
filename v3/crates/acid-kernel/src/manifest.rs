@@ -23,7 +23,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_like_desktop_rb() {
+    fn parses_like_desktop_lua() {
         let m = parse_manifest(
             "# comment\nname = Hello Acid\n  w = 200 \nh=150\n\nlibs = lib/a.lua, lib/b.lua\nbroken line\nsource = cart\r\n",
         );

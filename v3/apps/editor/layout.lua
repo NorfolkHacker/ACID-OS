@@ -4,11 +4,10 @@
 -- here (EditorLayout.LINE_H) rather than reaching into its includer.
 EditorLayout = {}
 
--- Must match the kernel's title bar height.
 -- 420x280 at Normal gives 25 lines of 65 columns; the window is what
 -- acid_window_size reports.
 local CW, CH = acid_font_size()
-EditorLayout.TITLE_BAR_H = 16
+EditorLayout.TITLE_BAR_H = 16  -- must match the kernel's title bar
 EditorLayout.LINE_H = CH + 2
 EditorLayout.CHAR_W = CW
 
@@ -35,21 +34,9 @@ function EditorLayout.compute(w, h)
 end
 EditorLayout.compute(acid_window_size())
 
--- The editor's own source, plus the libs its manifest loads (acid_app.lua
--- and acid_scrollbar.lua: every app loads the first, and a bad save in
--- either bricks the editor, so it must not be able to break itself). Both
--- save_file (EditorApp) and cmd_run_file (EditorCmd, a mixin) need this, so
--- it lives here, in the one module both sides share.
---
--- Anchored to the two roots this file can be reached through -- v3/apps
--- (canonical) and v3/fsroot/Source (the live symlink to it) -- not a
--- bare filename suffix. A suffix match ("ends with /editor.lua") would
--- also catch a user's own v3/fsroot/Home/editor.lua, giving it a
--- spurious .bak on every save and refusing to run it with ESC !.
--- Stripping a known root and comparing the rest against the exact
--- relative path list means a file under fsroot/Home never matches,
--- whatever it's named.
--- Called as a method (self:own_source(path)) once mixed into EditorApp.
+-- Files whose bad save would break the editor itself: they get a .bak and
+-- can't be run with ESC !. Matched as an exact path under either root, so
+-- a user's Home/editor.lua never matches. Called as self:own_source(path).
 EditorLayout.OWN_SOURCE_ROOTS = { "v3/apps/", "v3/fsroot/Source/" }
 EditorLayout.OWN_SOURCE_RELATIVE_PATHS = {
   "editor.lua",
@@ -60,6 +47,7 @@ EditorLayout.OWN_SOURCE_RELATIVE_PATHS = {
   "editor/touch.lua",
   "lib/acid_app.lua",
   "lib/acid_scrollbar.lua",
+  "lib/acid_keys.lua",
 }
 
 function EditorLayout.own_source(self, path)

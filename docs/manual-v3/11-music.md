@@ -18,99 +18,145 @@ your app is doing.
 
 ## 11.1 Acid Tracker
 
-Open Acid Tracker from the File Manager's **Apps** folder, or any `.trk` file,
-such as `Home/music/acid_groove.trk`. You can also type
-`run acid tracker` in the Terminal. Like Sprite Paint, it isn't in the Menu.
+Acid Tracker isn't in the Menu. Open it in any of these ways:
+- click any `.trk` song in the File Manager, such as
+  `Home/music/acid_groove.trk`;
+- open it from the File Manager's **Apps** folder;
+- type `run acid tracker` in the Terminal.
 
-A song has **eight tracks**, and each track plays one voice. A song is a
-list of **patterns**, played in turn: the **order**. Each pattern holds all
-eight tracks, so every track in it has the same length, up to 64 rows. A
-song can have up to 64 patterns (00–3F), and the order up to 128 entries.
+Everything is done with the keyboard. The mouse only drags the tracks'
+scroll bar.
 
-Each track's part of a row looks like this:
+### Your first song
+
+1. Open Acid Tracker. It starts with a new, empty song.
+2. Press **Space**. `[EDIT]` appears at the end of the top line. Without it,
+   the note keys only play notes; they don't write them.
+3. Type `z`, `x`, `c` and `v`. The notes C, D, E and F go into track 1, one
+   row each, and the cursor moves down a row after each.
+4. Press **Up** to go back up, and **Right** or **Left** to move along the
+   row. **Tab** jumps to the next track.
+5. Press **F1** to play the song from the start, and **F4** to stop.
+6. Press **Esc**, type `w mysong` and press **Enter**. The song is saved as
+   `Home/mysong.trk`. After that, Esc `w` Enter saves it again.
+7. To open a song later, press Esc and type `o mysong`, or `o music/acid_groove.trk`
+   for the example song in `Home/music`.
+
+To close it, press the window's close dot. If the song has unsaved changes,
+the title bar turns violet: press the dot again within three seconds to close
+without saving.
+
+### What's on the screen
+
+A song has **eight tracks**, and each track plays one voice at a time. Time
+runs down the screen in **rows**. A block of rows (up to 64) for all eight
+tracks is a **pattern**, and the **order** is the list of patterns the song
+plays in turn. A song can have 64 patterns (00–3F) and an order of up to 128
+entries.
+
+From top to bottom, the window shows:
+- **The top line.** It shows where you are in the order and pattern, the
+  row, speed, octave, current instrument, and `[EDIT]` or `[PLAY]`.
+- **The pattern grid.** It shows the pattern under the cursor in the order,
+  and scrolls to keep the cursor, or the playing row, in view.
+- **The tracks' scroll bar.** The window shows six tracks at first (fewer
+  with Large text). Moving onto a hidden track scrolls to it; you can also drag
+  the bar, or widen the window.
+- **The orders panel.** It shows the order. The entry the song loops back to
+  is underlined.
+- **The instrument panel.** It shows the current instrument's settings.
+- **The bottom line.** It shows the main keys, messages, and the command
+  line while you type one.
+
+Each track's part of a row has four fields:
 
 ```text
-C-4 01 4 22
+C-4  01  4  22
+note  |  |  parameter
+      |  command
+      instrument
 ```
 
-Read left to right, the four fields are:
-- a note
-- an instrument
-- a command
-- its parameter
-
-The window has five parts, from top to bottom:
-- **The status line**, showing the order position, the pattern, the row
-  (and the pattern's last row), speed, octave, current instrument and mode.
-- **The pattern grid**, showing the pattern at the current order position.
-  A pattern that fits is shown from row 00. The grid scrolls only when the
-  cursor, or the playing row, would leave the screen, and then keeps it
-  near the middle. While the song plays, the grid follows it.
-- **The tracks' scroll bar.** The default window fits six of the eight
-  tracks. Moving the cursor onto a track scrolls the grid sideways to show
-  it, and you can also press or drag the bar under the grid. Widen the
-  window to see all eight.
-- **The orders panel**, showing the order: the pattern numbers in turn.
-  The loop point is underlined.
-- **The instrument panel**, showing the current instrument's fields.
+A note is its name, `-` or `#` (sharp), and its octave: `C-4`, `F#3`. `...`
+means no note on that row.
 
 ### Keys
 
+Notes are laid out like a piano keyboard on the two lower letter rows, and
+again an octave up on the top two rows:
+
+| Keys | Notes |
+|---|---|
+| `z s x d c v g b h n j m` | C, C#, D, D#, E, F, F#, G, G#, A, A#, B in the current octave |
+| `q 2 w 3 e r 5 t 6 y 7 u i` | The same from the octave above, up to C |
+
+Writing in the grid (edit mode only):
+
 | Key | What it does |
 |---|---|
-| `z s x d c v g b h n j m` | Notes from C to B in the current octave |
-| `q 2 w 3 e r 5 t 6 y 7 u i` | The octave above |
-| Space | Edit mode on or off. Off, the note keys only play the note. |
-| `` ` `` | Note-off (edit mode, note column) |
-| `.` or Delete | In edit mode, clear the field under the cursor and move down a row |
-| `0`–`9`, `a`–`f` | Instrument (01–3F) and parameter digits in the grid, and pattern numbers |
-| `1 2 3 4 8 9 a f` | In the command column, the command |
-| Arrow keys | Move |
-| Tab | Next track, then the orders panel, then the instrument |
+| Space | Edit mode on or off |
+| Note keys | Write the note, with the current instrument, and move down a row |
+| `` ` `` | Note-off: the track goes quiet there (note field) |
+| `.` or Delete | Clear the field under the cursor and move down a row |
+| `0`–`9`, `a`–`f` | Type the instrument (01–3F) and the parameter, in hex |
+| `1 2 3 4 8 9 a f` | The command, in the command field ([the list](#the-pattern-commands)) |
+
+Anywhere:
+
+| Key | What it does |
+|---|---|
+| Arrow keys | Move the cursor. Left and Right step through the four fields. |
+| Tab | The next track; after track 8, the orders panel, then the instrument panel |
+| F3 | The orders panel, or back to the grid |
 | `<` `>` | Octave down, up |
 | `[` `]` | Previous, next instrument |
-| F1 / F2 / F4 | Play from the start / play from the cursor's row / stop |
-| F3 | Go to the orders panel, or back to the grid |
+| F1 | Play from the start |
+| F2 | Play from the cursor's row |
+| F4 | Stop |
 | F5–F12 | Mute or unmute tracks 1–8 |
-| Esc | The command line: type a command and press Enter. Esc again cancels. |
+| Esc | The command line ([below](#commands)) |
 
-In the orders panel:
-- Left and Right choose the entry, and the grid shows its pattern;
-- `n` makes a new, empty pattern after the entry, as long as the entry's
-  pattern;
-- `p` copies the entry's pattern into a new pattern after the entry;
-- hex digits type the entry's pattern number (00–3F), and `+` and `-` step
-  it. A number that isn't used yet makes an empty pattern;
-- Enter repeats the entry after itself, and Delete removes it;
-- `l` makes the entry the loop point, where the song goes back to after
-  its last entry.
+In the **orders panel** (Tab or F3):
+- Left and Right choose an entry, and the grid shows its pattern.
+- `n` adds a new, empty pattern after the entry; `p` adds a copy of the
+  entry's pattern.
+- Type a hex number (00–3F), or press `+` or `-`, to change which pattern the
+  entry plays. A number not used yet makes an empty pattern.
+- Enter repeats the entry, and Delete removes it.
+- `l` makes the entry the loop point, where the song goes back to after its
+  last entry.
 
-In the instrument panel:
-- Up and Down choose a field;
-- Left and Right change it by 1, and `-` and `+` by 10;
-- on a script instrument, `e` opens its `.snd` file in the Editor and `r`
-  reloads it.
+In the **instrument panel** (Tab past the orders):
+- Up and Down choose a setting; Left and Right change it by 1, and `-` and
+  `+` by 10.
+- For a script instrument, `e` opens its `.snd` file in the Editor and `r`
+  reloads it after you save.
 
 Every change is heard at once, even while the song plays.
 
 ### Commands
 
+Press **Esc**: the bottom line shows `:`. Type a command, then press Enter.
+Esc again cancels it.
+
 | Command | What it does |
 |---|---|
-| `w [name]` | Save, or save as `Home/<name>.trk` (names live under `Home`) |
-| `o name` | Open `Home/<name>.trk` (names live under `Home`) |
-| `new` | A new song |
-| `speed N` | Ticks per row, 1–31 |
-| `len N` | The current pattern's length, 1–64 rows. It changes every track in the pattern. |
-| `clean` | Drop the patterns the order doesn't play, so their numbers are free again |
-| `title text` | The song's title |
-| `ins N` | Make (if needed) and select built-in instrument `N` (hex) |
-| `ins N script PATH NAME` | Make instrument `N` the instrument block `NAME` in `PATH` |
-| `name text` | The current instrument's name |
-| `arp a b c` | The current built-in's arpeggio, up to 3 offsets of –48 to 48 |
+| `w` | Save |
+| `w name` | Save as `Home/name.trk`. `w music/name` saves in `Home/music`. |
+| `o name` | Open `Home/name.trk` |
+| `new` | Start a new song |
 | `q` | Quit |
+| `speed N` | How fast the song plays: ticks per row, 1–31 (lower is faster; 6 is usual) |
+| `len N` | The current pattern's length in rows, 1–64 |
+| `title text` | The song's title |
+| `clean` | Remove patterns the order doesn't use, freeing their numbers |
+| `ins N` | Select built-in instrument `N` (hex), making it if it's new |
+| `ins N script PATH NAME` | Make instrument `N` the instrument `NAME` in the `.snd` file `PATH` |
+| `name text` | Rename the current instrument |
+| `arp a b c` | Give the current built-in instrument an arpeggio: up to 3 note offsets, –48 to 48 |
 
-`new`, `o` and `q` on an unsaved song need typing twice.
+If the song has unsaved changes, `new`, `o` and `q` ask you to type them a
+second time.
 
 ## 11.2 The song format (`.trk`)
 
@@ -159,7 +205,9 @@ A **script instrument** names an `instrument` block in a `.snd` file. Paths
 inside song files are relative to the file system's root, such as
 `Home/sounds/bass.snd`.
 
-These are the pattern commands:
+#### The pattern commands
+
+These go in a row's command field:
 
 | Command | Effect (on built-in instruments) |
 |---|---|

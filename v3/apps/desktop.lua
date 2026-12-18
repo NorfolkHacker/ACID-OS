@@ -69,11 +69,7 @@ DesktopApp.BG_COLOR = 0x0B1712      -- THEME_PANEL
 DesktopApp.SCREEN_BG_COLOR = 0x050607 -- THEME_BG
 DesktopApp.ACCENT_COLOR = 0x00FF66  -- THEME_HARD
 DesktopApp.TEXT_COLOR = 0xD4E6DB    -- THEME_TEXT
-DesktopApp.TEXT_DARK = 0x050607     -- THEME_BG -- used as the label color on an
-                                    -- accent-filled focused button, for contrast
-                                    -- (mirrors docs/BUILD_LOG.md's documented
-                                    -- "pressed state inverts to a solid --hard
-                                    -- fill, label switches to a dark color" rule).
+DesktopApp.TEXT_DARK = 0x050607     -- THEME_BG: the label on an accent-filled button
 
 -- Directory the launcher scans for <name>.app.toml manifests at boot.
 -- Every *.lua file in here that has NO matching manifest (desktop.lua
@@ -120,14 +116,8 @@ local function split_lines(text)
   return lines
 end
 
--- AcidApp#start already calls redraw once, automatically, right after
--- on_create -- this override exists only to build the launcher list
--- before that first redraw runs (so Menu's entry count is right from
--- frame one), not to skip that default behavior.
---
--- self.mode starts as "windows": starting it unset would make on_touch's
--- `~= "windows"` check swallow taskbar taps until the first dropdown
--- close.
+-- Builds the launcher list before start's first redraw. mode starts as
+-- "windows", or on_touch would swallow taskbar taps.
 function DesktopApp:on_create()
   self.mode = "windows"
   self:apply_font()
@@ -189,13 +179,6 @@ function DesktopApp:redraw()
   self:redraw_if_changed()
 end
 
--- Same as redraw, but a no-op when the window list and focus state are
--- identical to last time -- see on_idle's comment for why this matters
--- (a plain redraw here would flicker the whole strip 5 times a second).
--- Never called in
--- "launcher" mode (on_idle guards it, and on_touch only calls this from
--- the window-activate path, which needs mode == "windows"); it can run
--- with mode still nil before the first dropdown close.
 -- After Config's font size changes: everything is redrawn at the new
 -- size, and an open dropdown closes rather than show at the old one.
 function DesktopApp:font_changed()
@@ -205,6 +188,8 @@ function DesktopApp:font_changed()
   return true
 end
 
+-- Redraws only when the window list or focus changed since last time; a
+-- plain redraw would flicker the strip 5 times a second (see on_idle).
 function DesktopApp:redraw_if_changed()
   self:font_changed()
   local windows = self:active_windows()
@@ -226,12 +211,8 @@ function DesktopApp:redraw_if_changed()
 end
 
 function DesktopApp:on_touch(x, y, pressed)
-  -- The router sends a TOUCH event on every ~16ms tick for as long as the
-  -- mouse stays held, not just once on the initial press (demo_touch
-  -- relies on that, to draw a continuous trail while dragging). Without
-  -- this guard, holding on the Menu slot would re-toggle Menu/Back on
-  -- every tick, and holding on a dropdown row would rapid-fire
-  -- acid_launcher_spawn. A click acts once per press.
+  -- The router repeats TOUCH every tick while the button is held; act
+  -- once per press.
   if not pressed then
     self.touch_held = false
     return
@@ -369,9 +350,7 @@ function DesktopApp:scan_launchable_apps()
 
   table.sort(names)
   for _, entry in ipairs(names) do
-    -- pcall around each manifest: nothing a manifest does may crash the
-    -- boot-only desktop (spec 11.3).
-    pcall(self.register_launchable, self, self.APPS_DIR .. "/" .. entry)
+    self:register_launchable(self.APPS_DIR .. "/" .. entry)
   end
 end
 
@@ -389,11 +368,8 @@ function DesktopApp:register_launchable_unsafe(toml_path)
   -- Spec §15.4: `runtime = wasm` means the app is <stem>.wasm.
   local script_path = stem .. (fields["runtime"] == "wasm" and ".wasm" or ".lua")
   if not (fields["name"] and fields["w"] and fields["h"]) then return end
-  -- true only for the handful of apps explicitly allowed more than one
-  -- window at once (Editor, File Manager, Terminal) via `multi = true`
-  -- in their own manifest -- every other app defaults to singleton
-  -- (acid_launcher_spawn/acid_spawn_app focus the existing window
-  -- instead of opening a second one).
+  -- `multi = true` allows more than one window; otherwise launching
+  -- focuses the open one.
   local multi = fields["multi"] == "true"
   -- An app with no `libs` line passes "", which the kernel reads as
   -- "no modules" -- see its own comment on the slot's libs.

@@ -2,9 +2,8 @@
 -- of the text area, one keypress runs one, ESC closes it.
 --
 -- Not a menu bar, and not Ctrl/Alt chords, because neither is reachable
--- here: the input layer drops Ctrl, Alt and the function keys outright,
--- and the hardware target is a tablet with no keyboard to press them on
--- anyway. A strip of plain letters is the one surface that works
+-- here: the input layer drops Ctrl and Alt, and the hardware target is a
+-- tablet with no keyboard to press them on anyway. A strip of plain letters is the one surface that works
 -- identically typed and tapped -- see the design doc.
 --
 -- Prompts (find, goto, save-as) keep the strip up and take text on the
@@ -18,7 +17,11 @@ local function to_i(s)
 end
 
 local function strip(s)
-  return (s:match("^%s*(.-)%s*$"))
+  local a = s:find("%S")
+  if not a then return "" end
+  local b = #s
+  while s:find("^%s", b) do b = b - 1 end
+  return s:sub(a, b)
 end
 
 local function split_lines(text)

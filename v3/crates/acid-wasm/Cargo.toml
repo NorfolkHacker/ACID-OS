@@ -10,7 +10,6 @@ publish.workspace = true
 [dependencies]
 acid-api = { workspace = true }
 acid-kernel = { workspace = true }
-acid-platform = { workspace = true }
 # The workspace pins wasmi with default features off (no_std). Two of the
 # defaults are added back, both no_std-safe:
 # - `validate`: without it wasmi offers only the unsafe `Module::new_unchecked`,

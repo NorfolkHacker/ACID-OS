@@ -59,8 +59,9 @@ fn files_under(dir: &Path, rel: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Whether a manifest is one Load Cart wrote (`source = cart`), read as
-/// acid-kernel's manifest_says_cart reads it.
+/// Whether a manifest is one Load Cart wrote (`source = cart`). A little
+/// looser than acid-kernel's check, which is safe: a match only copies the
+/// app into the user folder, where it always runs cart-level.
 fn says_cart(text: &str) -> bool {
     text.lines().any(|l| {
         let mut kv = l.splitn(2, '=');

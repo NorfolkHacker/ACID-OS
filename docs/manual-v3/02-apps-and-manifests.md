@@ -218,23 +218,15 @@ local HelloAcidApp = AcidApp:extend("HelloAcidApp")
 HelloAcidApp:new():start()
 ```
 
-You install carts with the **Load Cart** app (Menu → Load Cart). It looks for
-carts in:
-
-- `v3/carts/`
-- the `carts` folder in your home folder: `~/carts` on Linux,
-  `%USERPROFILE%\carts` on Windows
-- removable media, so a cart on a USB stick or SD card shows up in the same
-  list: on Linux, your computer's `/media`, `/mnt` and `/run/media` mount
-  points; on Windows, the top folder of every removable drive (`E:/` and so on)
-
-Only the folders that exist are offered.
+You install carts with the **Load Cart** app (Menu → Load Cart). It looks in
+`v3/carts/`, a `carts` folder in your home folder, and USB sticks and SD cards
+([the full list](../installing.md#6-installing-carts)).
 
 Installing a cart writes `v3/apps/<slug>.lua`, plus a generated
 `v3/apps/<slug>.app.toml` that includes `source = cart`. (The slug is the
 installed file's base name; see below.) Both land in your user folder's
 `apps/`, which Acid OS shows as part of `v3/apps`, so upgrades leave them
-alone ([§1.1](01-getting-started.md#where-your-files-are-kept)). A cart whose
+alone ([where it is](../installing.md#5-where-your-files-are-kept)). A cart whose
 header says `-- category: game` also gets `category = game`, so it shows in the
 File Manager's **Games** folder; any other cart shows in **Apps**. A header
 saying `-- menu: false` gets `menu = false`, so the cart stays out of the Menu.
@@ -350,20 +342,8 @@ window's outermost pixels.
 
 ### Limits
 
-| | Lua memory | "Stopped responding" |
-|---|---|---|
-| Built-in | 64 MB | 2 s |
-| Cart-level | 16 MB | 1 s |
-
-The "stopped responding" limit is the time since your app last returned from
-`acid_poll_event` (or since it started, before its first poll). `AcidApp`'s
-event loop polls all the time, so this only matters if one of your callbacks
-keeps computing for longer than the limit.
-
-Going over either limit ends the app, and the terminal shows
-`Acid OS v3: <path>: out of memory` or `Acid OS v3: <path>: stopped responding`.
-
-WASM carts have different limits ([chapter 10](10-wasm-carts.md)).
+Cart-level apps get less memory and less time than built-in ones
+([§7.11](07-system-apis.md#711-limits)).
 
 ### What a cart is refused
 
@@ -374,57 +354,19 @@ every rule.
 
 ## 2.7 WASM carts
 
-A cart can also be a **WebAssembly module**, written in Rust or anything else
-that targets WebAssembly. It runs on the same kernel, in a stricter sandbox. It
-installs like a `.cart`, with these differences:
-
-- The file ends in `.wasm`, and installs as `v3/apps/<slug>.wasm`. Its
-  generated manifest includes **`runtime = wasm`** (just before the final
-  `source = cart` line). That line is what tells the Menu, File Manager,
-  Terminal's `run` and `--app` to run `<slug>.wasm` instead of `<slug>.lua`.
-- It always runs at **cart level**.
-- Its header isn't a comment block. It's a **custom section named `acid`**
-  inside the module. The section holds the same `key: value` lines as a
-  `.cart` header, without the `-- ` at the start. The same keys apply, except
-  `libs`, which is ignored because a WASM module loads no Lua.
-- A module with no `acid` section, or a broken one, still installs: under its
-  filename, at the default size (220×160), with no description. A hostile
-  module can only lose its own details.
-- The 256 KB size limit is the same.
-
-[Chapter 10](10-wasm-carts.md) covers the rest: the callback ABI, the import
-table, the fuel and memory limits, and the `acid-cart` crate. The sample is
-`v3/carts/hello_wasm.wasm`. All the manifest side needs to know is that a WASM
-app is launched, sized and shown in the Menu from its `.app.toml`, exactly like
-a Lua one.
+A cart can also be a **WebAssembly module** (`.wasm`), written in Rust or
+anything else that targets WebAssembly. It always runs at cart level, its
+header is a custom section named `acid` instead of a comment block, and its
+generated manifest says `runtime = wasm`. [Chapter 10](10-wasm-carts.md)
+covers writing and installing one; the sample is `v3/carts/hello_wasm.wasm`.
 
 ## 2.8 Where an installed cart lands
 
-An install fills a **slot**: the manifest `<slug>.app.toml` plus one script,
-either `<slug>.lua` or `<slug>.wasm`. Load Cart sorts every slot into one of
-three cases:
-
-- **Fresh install:** there's no script and no manifest yet.
-- **Replace:** the slot is occupied and its manifest says `source = cart`. The
-  install writes the new manifest, then the new script, and then **deletes the
-  other runtime's script** if there is one. For example, installing
-  `snake.wasm` over an installed `snake.lua` cart leaves `snake.wasm` and
-  deletes `snake.lua`. That way the manifest's `runtime` line always matches
-  the file that's there.
-- **Protected:** anything else, and Load Cart refuses it. That covers an
-  occupied slot whose manifest doesn't say `source = cart`, an occupied slot
-  with no manifest at all (any `.lua` that Load Cart didn't install), and a
-  leftover manifest with no script.
-
-A slot counts as **occupied** if *either* `<slug>.lua` *or* `<slug>.wasm`
-already exists. This matters: a `desktop.wasm` cart mustn't find the slot free
-just because only `desktop.lua` is there.
-
-**The manifest is always written first, and the script second.** That's on
-purpose. A `.lua` in `v3/apps/` with no manifest runs as built-in, so the
-cart's code must never land before the line that makes it cart-level. If the
-script fails to write after the manifest is in place, Load Cart says
-"wrote manifest but not source -- not installed".
+A cart installs as `<slug>.app.toml` plus one script, `<slug>.lua` or
+`<slug>.wasm`. Load Cart replaces only a cart it installed itself (its
+manifest says `source = cart`), and refuses any other app's name. Replacing a
+`.lua` cart with a `.wasm` one, or the reverse, deletes the old script, so the
+manifest always matches the file that's there.
 
 ---
 

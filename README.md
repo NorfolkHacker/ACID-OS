@@ -57,12 +57,29 @@ cargo run --release --manifest-path v3/Cargo.toml -p acid-os
 ```
 
 The first build takes a few minutes. Acid OS opens on a screen-size picker;
-press Enter for the default. Open apps from the **Menu** at the top left, and
-games from the **File Manager**'s **Games** folder.
+press Enter for the default. Open apps from the **Menu** at the top left;
+games, Sprite Paint and Acid Tracker open from the **File Manager**'s
+**Games** and **Apps** folders.
 
 Your own files are kept outside the repository, in `~/.local/share/acid-os/`
 on Linux and `%APPDATA%\acid-os\` on Windows, so `git pull` never touches
 them.
+
+### Playing the games
+
+| Game | Controls |
+|---|---|
+| Acid Blocks | Left and Right move, Up rotates, Down drops a row |
+| Breakout | Hold the pointer to move the paddle |
+| Acid Blaster | Click the enemies before they reach the bottom |
+| AcidStorm | Hold W A S D to move and the arrows to fire (two at once for diagonals), or hold the pointer to fire at it. P pauses. |
+| Acid Snake | Arrows or W A S D turn, or tap where to go. P pauses. Rainbow pellets are worth five. |
+| Acid Invaders | Left/A and Right/D move; Space, Up or W fires (hold to keep firing). Shoot the saucer for a triple shot. |
+| Acid Rocks | Left/A and Right/D turn, Up/W thrusts, Space fires, Down/S jumps through hyperspace |
+| Acid Spin | Left and Right change the shape, Up and Down the speed, Space the drawing style |
+
+After a game over, Acid Blocks restarts on any key, and Breakout and Acid
+Blaster on a click; the others say what to press.
 
 ## Writing your own apps
 

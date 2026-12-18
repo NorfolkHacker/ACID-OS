@@ -4,8 +4,7 @@ AcidBlaster = AcidGame:extend("AcidBlaster")
 
 local A = AcidBlaster
 
--- Must match the spawn call for this app and the title bar height --
--- no generic "ask my own window size" binding exists.
+-- Must match acid_blaster.app.toml's w and h.
 A.WINDOW_W = 250
 A.WINDOW_H = 180
 A.TITLE_BAR_H = 16
