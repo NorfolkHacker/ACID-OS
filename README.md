@@ -9,7 +9,8 @@ Apps are written in Lua. Each one gets its own window and runs separately
 from the others, so a buggy app can't take the rest of the system down with
 it. You can also write apps (called "carts") in Rust or anything else that
 compiles to WebAssembly. Those run in a stricter sandbox, with limits on how
-much memory and CPU they can use.
+much memory and CPU they can use. Every cart's window has an amber border the
+system draws, so a cart can't pass itself off as part of the OS.
 
 Out of the box you get:
 

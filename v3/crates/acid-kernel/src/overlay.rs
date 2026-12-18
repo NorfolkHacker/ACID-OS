@@ -158,7 +158,7 @@ mod tests {
         let f = p.display.last_frame().unwrap();
         let at = |x: i32, y: i32| f[(y * 640 + x) as usize];
         assert_eq!(at(6, 36), rgb565(0x00FF00), "overlay pixel on top");
-        assert_eq!(at(1, 31), rgb565(0xFF0000), "key pixels show the window");
+        assert_eq!(at(3, 33), rgb565(0xFF0000), "key pixels show the window");
     }
 
     #[test]

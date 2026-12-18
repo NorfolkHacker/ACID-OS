@@ -206,6 +206,12 @@ for `.cart` and `.wasm` files in these folders:
 Make the `carts` folder in your home folder if you want to use it. Installed
 carts go in your user folder's `apps`, so upgrading never removes them.
 
+**A cart's window has an amber border.** The system's own windows have green
+ones. Acid OS draws the amber border itself, over whatever the cart draws, so
+a cart can't hide it or make itself look like a system window. If a window
+with an amber border asks for something, a password say, it is a cart asking,
+not Acid OS.
+
 ## 7. Upgrading
 
 From the top folder of the repository:

@@ -326,6 +326,8 @@ writes the manifest *before* the script when it installs.
 **Cart-level** is everything else. That includes:
 
 - installed carts (their generated manifests say `source = cart`)
+- any script in the user folder's `apps/`, where installed carts go, whatever
+  its manifest says
 - any script started from `v3/fsroot/...`
 - any `.wasm` module, always (no manifest is even checked)
 - a script whose manifest exists but can't be read
@@ -342,6 +344,18 @@ copy. It gets a new, trusted window of its own instead.
 The manifest is read at the moment the app starts, not taken from the Menu's
 registry. So the level is the same however the app was started: from the Menu,
 File Manager, Terminal's `run`, Load Cart's RUN, or `--app`.
+
+### How a cart window looks
+
+The compositor draws a 1 px **amber border** (`THEME_CART`, `0xC8902A`) on
+every cart-level window, the same shape as the standard green window border,
+over whatever the cart drew. A cart can't draw over it or turn it off, so the
+user can always tell a cart from a system window, however convincing its
+contents. Built-in windows keep the border they draw themselves.
+
+A cart still calls `acid_draw_window_border()` as any app does: the amber
+border simply replaces it on screen. Don't draw anything you need the user to
+see on your window's outermost pixels.
 
 ### Limits
 
@@ -377,8 +391,13 @@ carries on.
 | `acid_launcher_spawn`, `acid_spawn_app` | return `false` once the cart's own window has been closed, even if the cart is still running |
 | `acid_cart_roots`, `acid_cart_list`, `acid_cart_stat`, `acid_cart_read` | `nil, "not allowed"` |
 | `acid_close_window` | returns `false` |
-| `acid_activate_window` | does nothing unless the index is the cart's own window |
+| `acid_launcher_spawn`, `acid_spawn_app` | if the cart didn't have focus, focus goes back to the window that had it |
+| `acid_spawn_app` | a width or height below 80×48 is raised to it, so the window is big enough to close |
+| `acid_activate_window` | does nothing unless the index is the cart's own window and that window already has focus |
 | `acid_overlay_open` | returns `false`, so a cart can never hold the full-screen overlay |
+| `acid_set_font_scale` | does nothing: the font size is the user's setting |
+
+A cart's window also always shows the amber cart border (above).
 
 The ordinary path checks ([§7](07-system-apis.md)) still apply first.
 

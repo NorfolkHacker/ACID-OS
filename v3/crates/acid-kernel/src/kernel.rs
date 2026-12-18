@@ -19,7 +19,7 @@ use crate::TaskId;
 use crate::event::EventQueue;
 use crate::layout::{CART_WINDOW_MAX, DESKTOP_STRIP_H, RESIZE_GRIP, RESIZE_MIN_H, RESIZE_MIN_W, Screen, TITLE_BAR_H, window_size_ok};
 use crate::router::{self, KernelState};
-use crate::theme::{ACID_OVERLAY_KEY, THEME_BG, THEME_HARD, THEME_VIOLET};
+use crate::theme::{ACID_OVERLAY_KEY, THEME_BG, THEME_CART, THEME_HARD, THEME_VIOLET};
 use crate::window::Window;
 
 /// Everything one app's VM host needs -- its kernel context plus its spawn
@@ -197,6 +197,22 @@ pub struct Kernel {
     /// Apps whose thread has started and not yet exited, whatever became
     /// of their window.
     running: Mutex<Vec<TaskId>>,
+}
+
+/// A cart window's border, over whatever the cart drew: the same shape as
+/// the standard window border (1 px, r = 3 rounded corners) in THEME_CART.
+fn cart_border(fb: &mut Canvas, x: i32, y: i32, w: i32, h: i32) {
+    if w < 4 || h < 4 {
+        fb.fill_rect(x, y, w, h, THEME_CART);
+        return;
+    }
+    fb.fill_rect(x + 2, y, w - 4, 1, THEME_CART);
+    fb.fill_rect(x + 2, y + h - 1, w - 4, 1, THEME_CART);
+    fb.fill_rect(x, y + 2, 1, h - 4, THEME_CART);
+    fb.fill_rect(x + w - 1, y + 2, 1, h - 4, THEME_CART);
+    for (cx, cy) in [(x + 1, y + 1), (x + w - 2, y + 1), (x + 1, y + h - 2), (x + w - 2, y + h - 2)] {
+        fb.fill_rect(cx, cy, 1, 1, THEME_CART);
+    }
 }
 
 impl Kernel {
@@ -459,9 +475,10 @@ impl Kernel {
     /// window list is copied out under the kernel lock and the canvases
     /// are blitted after it is released.
     pub fn composite_frame(&self) {
-        let (layers, outline): (Vec<(Arc<Mutex<Canvas>>, i32, i32, bool, i32, i32)>, _) = {
+        type Layer = (Arc<Mutex<Canvas>>, i32, i32, bool, i32, i32, bool);
+        let (layers, outline): (Vec<Layer>, _) = {
             let st = self.state.lock();
-            let layers = st.windows.in_z_order().iter().map(|w| (w.canvas.clone(), w.x, w.y, w.resizable, w.w, w.h)).collect();
+            let layers = st.windows.in_z_order().iter().map(|w| (w.canvas.clone(), w.x, w.y, w.resizable, w.w, w.h, w.cart)).collect();
             (layers, st.resize_outline())
         };
         let mut fb = self.framebuffer.lock();
@@ -470,8 +487,11 @@ impl Kernel {
         } else {
             fb.fill_rect(0, 0, self.screen.w, self.screen.h, THEME_BG);
         }
-        for (canvas, x, y, resizable, w, h) in layers {
+        for (canvas, x, y, resizable, w, h, cart) in layers {
             fb.blit(&canvas.lock(), x, y);
+            if cart {
+                cart_border(&mut fb, x, y, w, h);
+            }
             if resizable {
                 // Three diagonal strokes in the bottom-right corner.
                 for gx in 1..=6 {
@@ -765,20 +785,49 @@ mod tests {
     #[test]
     fn composite_draws_wallpaper_then_windows_in_z_order() {
         let (p, k, rx) = setup();
-        k.spawn_app(req(10, 30, 4, 4)).unwrap();
-        recv(&rx).canvas.lock().fill_rect(0, 0, 4, 4, 0xFF0000);
-        k.spawn_app(req(12, 32, 4, 4)).unwrap();
-        recv(&rx).canvas.lock().fill_rect(0, 0, 4, 4, 0x0000FF);
+        // Pixels are sampled inside the windows: these test windows are
+        // cart-level, so the compositor draws its border on their edges.
+        k.spawn_app(req(10, 30, 12, 12)).unwrap();
+        recv(&rx).canvas.lock().fill_rect(0, 0, 12, 12, 0xFF0000);
+        k.spawn_app(req(16, 36, 12, 12)).unwrap();
+        recv(&rx).canvas.lock().fill_rect(0, 0, 12, 12, 0x0000FF);
         k.composite_frame();
         let frame = p.display.last_frame().unwrap();
         let at = |x: i32, y: i32| frame[(y * 640 + x) as usize];
-        assert_eq!(at(10, 30), rgb565(0xFF0000));
-        assert_eq!(at(13, 33), rgb565(0x0000FF), "window b is in front");
+        assert_eq!(at(12, 32), rgb565(0xFF0000));
+        assert_eq!(at(19, 39), rgb565(0x0000FF), "window b is in front");
         assert_eq!(at(0, 0), wallpaper_canvas().pixel(0, 0).unwrap());
         k.activate_window(TaskId(1));
         k.composite_frame();
         let frame = p.display.last_frame().unwrap();
-        assert_eq!(frame[(33 * 640 + 13) as usize], rgb565(0xFF0000), "a raised over b");
+        assert_eq!(frame[(39 * 640 + 19) as usize], rgb565(0xFF0000), "a raised over b");
+    }
+
+    /// A cart window gets the amber border over whatever it drew; a
+    /// built-in window keeps its own pixels.
+    #[test]
+    fn cart_windows_get_the_cart_border() {
+        let (p, k, rx) = setup();
+        k.spawn_app(req(10, 30, 20, 20)).unwrap();
+        let cart = recv(&rx);
+        assert!(cart.cart);
+        cart.canvas.lock().fill_rect(0, 0, 20, 20, THEME_HARD);
+        k.composite_frame();
+        let frame = p.display.last_frame().unwrap();
+        let at = |x: i32, y: i32| frame[(y * 640 + x) as usize];
+        assert_eq!(at(20, 30), rgb565(THEME_CART), "top edge");
+        assert_eq!(at(10, 40), rgb565(THEME_CART), "left edge");
+        assert_eq!(at(29, 49), rgb565(THEME_HARD), "the rounded corner is left alone");
+        assert_eq!(at(28, 48), rgb565(THEME_CART), "and drawn on its diagonal");
+        assert_eq!(at(20, 40), rgb565(THEME_HARD), "inside is the cart's own");
+        // A built-in window's border is its own.
+        k.spawn_app(SpawnRequest { script_path: "v3/apps/about.lua".into(), x: 100, y: 30, w: 20, h: 20, closable: true, arg: None, libs: None, force_cart: false }).unwrap();
+        let built = recv(&rx);
+        assert!(!built.cart);
+        built.canvas.lock().fill_rect(0, 0, 20, 20, THEME_HARD);
+        k.composite_frame();
+        let frame = p.display.last_frame().unwrap();
+        assert_eq!(frame[(30 * 640 + 110) as usize], rgb565(THEME_HARD), "no cart border");
     }
 
     #[test]

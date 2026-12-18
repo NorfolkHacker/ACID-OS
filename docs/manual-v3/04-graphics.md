@@ -56,6 +56,7 @@ constants. That's why you'll see the same numbers in lots of apps:
 | `THEME_TEXT` | `0xD4E6DB` | Body text |
 | `THEME_MUTED` | `0x9DAAA3` | Secondary text |
 | `THEME_VIOLET` | `0xB026FF` | Launchable/executable accent |
+| `THEME_CART` | `0xC8902A` | The border the system draws on cart windows; keep it for that |
 
 ```lua snippet
 local BG_COLOR = 0x050607      -- THEME_BG

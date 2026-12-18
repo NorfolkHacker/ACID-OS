@@ -768,6 +768,10 @@ Everything above applies to cart-level apps too, apart from the exceptions
 below. Each refusal fails cleanly: the call returns its failure value and the
 app carries on.
 
+A cart-level window is also drawn with an amber border by the system, over
+its own, so the user can tell it from a system window
+([§2.6](02-apps-and-manifests.md#how-a-cart-window-looks)).
+
 | Call | Cart-level behaviour |
 |---|---|
 | `acid_fs_write`, `acid_fs_delete` | allowed only under `v3/fsroot/Home/`; otherwise `nil, "read only"` |

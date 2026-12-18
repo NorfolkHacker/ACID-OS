@@ -33,7 +33,8 @@ full list of imports is at the end, in [The import table](#the-import-table).
   [§2.6](02-apps-and-manifests.md#26-built-in-and-cart-level-apps) and
   [§7.12](07-system-apis.md#712-what-a-cart-is-refused), however it was
   started. It can write only under `v3/fsroot/Home/`, can't close or raise
-  other windows, and can't open the overlay.
+  other windows, and can't open the overlay. Its window has the amber cart
+  border.
 - **It installs like a `.cart`**, through Load Cart. It lands as
   `v3/apps/<slug>.wasm`, with a manifest that says `runtime = wasm`
   ([§2.7](02-apps-and-manifests.md#27-wasm-carts)).
