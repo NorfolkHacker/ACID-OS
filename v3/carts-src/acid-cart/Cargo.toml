@@ -1,0 +1,10 @@
+[package]
+name = "acid-cart"
+description = "Guest-side bindings for Acid OS WASM carts (ABI v1, module \"acid\")"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]

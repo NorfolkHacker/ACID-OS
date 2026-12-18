@@ -1,0 +1,11 @@
+name = Terminal
+w = 260
+h = 160
+desc = Command-line shell
+category = app
+multi = true
+libs = lib/acid_scrollbar.lua
+font = scalable
+resizable = true
+min_w = 160
+min_h = 80

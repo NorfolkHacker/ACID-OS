@@ -1,0 +1,8 @@
+# Every text file is checked out with LF endings on every system, so tests
+# that compare exact bytes pass on Windows too.
+* text=auto eol=lf
+
+# Raw bytes: never convert line endings.
+*.u8 binary
+*.ppm binary
+*.wasm binary

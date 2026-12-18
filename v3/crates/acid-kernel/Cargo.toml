@@ -1,0 +1,17 @@
+[package]
+name = "acid-kernel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+acid-platform = { workspace = true }
+acid-gfx = { workspace = true }
+acid-synth = { workspace = true }
+acid-sound = { workspace = true }
+
+[dev-dependencies]
+acid-testkit = { workspace = true }

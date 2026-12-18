@@ -1,0 +1,37 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/NorfolkHacker/ACID-OS"
+publish = false
+
+[workspace.dependencies]
+acid-platform = { path = "crates/acid-platform" }
+acid-testkit = { path = "crates/acid-testkit" }
+acid-gfx = { path = "crates/acid-gfx" }
+acid-kernel = { path = "crates/acid-kernel" }
+acid-api = { path = "crates/acid-api" }
+acid-synth = { path = "crates/acid-synth" }
+acid-sound = { path = "crates/acid-sound" }
+acid-lua = { path = "crates/acid-lua" }
+acid-hosted = { path = "crates/acid-hosted" }
+acid-wasm = { path = "crates/acid-wasm" }
+parking_lot = "0.12"
+libc = "0.2"
+spin = "0.9"
+mlua = { version = "0.10", features = ["lua54", "vendored"] }
+winit = "0.30"
+softbuffer = "0.4"
+cpal = "0.15"
+wasmi = { version = "2.0.6", default-features = false }
+wat = "1"
+
+# Lua with a step budget on pattern matching; see vendor/lua-src/Cargo.toml.
+[patch.crates-io]
+lua-src = { path = "vendor/lua-src" }
