@@ -20,7 +20,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 
 [[package]]
 name = "acid-api"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "acid-gfx",
  "acid-kernel",
@@ -32,11 +32,11 @@ dependencies = [
 
 [[package]]
 name = "acid-gfx"
-version = "0.1.0"
+version = "3.0.0"
 
 [[package]]
 name = "acid-hosted"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "acid-gfx",
  "acid-kernel",
@@ -49,7 +49,7 @@ dependencies = [
 
 [[package]]
 name = "acid-kernel"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "acid-gfx",
  "acid-platform",
@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "acid-lua"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "acid-api",
  "acid-gfx",
@@ -72,7 +72,7 @@ dependencies = [
 
 [[package]]
 name = "acid-os"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "acid-api",
  "acid-gfx",
@@ -89,7 +89,7 @@ dependencies = [
 
 [[package]]
 name = "acid-platform"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "libc",
  "parking_lot",
@@ -99,25 +99,25 @@ dependencies = [
 
 [[package]]
 name = "acid-sound"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "acid-synth",
 ]
 
 [[package]]
 name = "acid-synth"
-version = "0.1.0"
+version = "3.0.0"
 
 [[package]]
 name = "acid-testkit"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "acid-platform",
 ]
 
 [[package]]
 name = "acid-wasm"
-version = "0.1.0"
+version = "3.0.0"
 dependencies = [
  "acid-api",
  "acid-kernel",

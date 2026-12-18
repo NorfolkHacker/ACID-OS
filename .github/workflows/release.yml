@@ -1,0 +1,77 @@
+name: Release
+
+# Pushing a tag like v3.0.0 builds Linux and Windows downloads and puts them
+# on a DRAFT GitHub release, with docs/releases/<tag>.md as its notes.
+# Nothing is public until someone presses Publish on the draft.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Install ALSA headers
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
+      # The version comes from rust-toolchain.toml. No build cache: a
+      # release builds from nothing.
+      - name: Install Rust
+        run: rustup toolchain install && rustc --version
+
+      - name: Test
+        run: cargo test --locked --manifest-path v3/Cargo.toml --workspace
+
+      - name: Build
+        run: cargo build --release --locked --manifest-path v3/Cargo.toml -p acid-os
+
+      - name: Package
+        run: scripts/package.sh "$GITHUB_REF_NAME" dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: download-${{ runner.os }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Draft the release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          [ -f "$notes" ] || { echo "no $notes: write the release notes first" >&2; exit 1; }
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --draft \
+            --title "Acid OS $GITHUB_REF_NAME" --notes-file "$notes"

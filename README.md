@@ -24,8 +24,11 @@ Out of the box you get:
 
 ## Getting started
 
-Acid OS runs on **Linux** and **Windows 10/11**. The
-[installation guide](docs/installing.md) covers both in full: every Linux
+Acid OS runs on **Linux** and **Windows 10/11**. The quickest way to try it
+is a ready-built download from the
+[Releases page](https://github.com/NorfolkHacker/ACID-OS/releases); unpack it
+and run `acid-os`. To build it yourself, the
+[installation guide](docs/installing.md) covers both systems in full: every Linux
 distribution's packages, Windows setup, where your files are kept, carts,
 upgrading, uninstalling and troubleshooting. The short version:
 

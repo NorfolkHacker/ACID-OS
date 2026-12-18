@@ -1,4 +1,5 @@
-//! Acid OS v3, hosted. Run from the repo root:
+//! Acid OS v3, hosted. Run from the repo root (or from anywhere, if the
+//! program sits in a folder with `v3/apps`, as in a release download):
 //!   cargo run --manifest-path v3/Cargo.toml -p acid-os
 //! Add `-- --screen 800x600` to skip the screen-size picker, and
 //! `-- --data DIR` to keep your files somewhere other than
@@ -16,12 +17,14 @@ use winit::event_loop::EventLoop;
 /// ready, files stay in the repository, and it says so.
 fn platform() -> Arc<HostedPlatform> {
     let chosen = match acid_os::data_arg(std::env::args().skip(1)) {
-        Ok(d) => d.map(PathBuf::from).or_else(userdata::default_dir),
+        // Absolute before enter_root can change the current folder.
+        Ok(d) => d.map(|d| std::path::absolute(&d).unwrap_or_else(|_| PathBuf::from(d))).or_else(userdata::default_dir),
         Err(msg) => {
             eprintln!("Acid OS v3: {msg}");
             std::process::exit(2);
         }
     };
+    enter_root();
     let Some(dir) = chosen else {
         eprintln!("Acid OS v3: no home folder found; your files are kept in v3/fsroot/Home");
         return HostedPlatform::new(".");
@@ -35,6 +38,19 @@ fn platform() -> Arc<HostedPlatform> {
             eprintln!("Acid OS v3: can't use {} ({e}); your files are kept in v3/fsroot/Home", dir.display());
             HostedPlatform::new(".")
         }
+    }
+}
+
+/// Acid OS runs from the folder that holds `v3/apps`: a checkout, or an
+/// unpacked download. Started from anywhere else, it moves to the folder
+/// its own program file is in, if that one has `v3/apps`.
+fn enter_root() {
+    if std::path::Path::new("v3/apps").is_dir() {
+        return;
+    }
+    let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from));
+    if let Some(dir) = exe_dir.filter(|d| d.join("v3/apps").is_dir()) {
+        let _ = std::env::set_current_dir(dir);
     }
 }
 

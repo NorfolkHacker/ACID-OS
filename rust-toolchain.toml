@@ -1,0 +1,6 @@
+# The Rust release CI and the release builds use. Bump it on purpose, and
+# let CI pass, rather than picking up whatever is newest.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+targets = ["wasm32-unknown-unknown"]

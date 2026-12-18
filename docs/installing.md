@@ -1,9 +1,11 @@
 # Installing and running Acid OS
 
 Acid OS runs in a window on **Linux** and on **Windows 10 and 11** (64-bit;
-Windows 10 version 1607 or later). You build it from source with Rust. That takes a few minutes the first time
-and needs no administrator rights apart from installing the tools.
+Windows 10 version 1607 or later). You can [download it ready-built](#download-a-release),
+or build it from source with Rust. Building takes a few minutes the first
+time and needs no administrator rights apart from installing the tools.
 
+- [Download a release](#download-a-release)
 - [1. Install the tools](#1-install-the-tools)
   - [Linux](#linux)
   - [Windows](#windows)
@@ -18,6 +20,27 @@ and needs no administrator rights apart from installing the tools.
 - [10. Building WebAssembly carts](#10-building-webassembly-carts)
 - [11. Uninstalling](#11-uninstalling)
 - [12. Troubleshooting](#12-troubleshooting)
+
+## Download a release
+
+Each release on the
+[Releases page](https://github.com/NorfolkHacker/ACID-OS/releases) has a
+download for each system. Unpack it anywhere and run the program inside:
+
+- **Linux:** `acid-os-VERSION-linux-x86_64.tar.gz`. Unpack it with
+  `tar -xzf`, then run `./acid-os` in the folder it makes. It needs ALSA
+  (`libasound2`, already there on most desktops) and a distribution from 2024
+  or later.
+- **Windows:** `acid-os-VERSION-windows-x86_64.zip`. Unpack it, open the
+  folder and double-click `acid-os.exe`. The program isn't signed, so Windows
+  may warn you first: choose **More info**, then **Run anyway**.
+
+`SHA256SUMS.txt` lists each download's checksum. The options in
+[section 4](#4-options) work the same, and your files are kept in the same
+place ([section 5](#5-where-your-files-are-kept)). To upgrade, unpack the new
+release and delete the old folder: your files aren't in it.
+
+The rest of this guide is for building it yourself.
 
 ## 1. Install the tools
 
