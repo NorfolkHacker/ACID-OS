@@ -4,6 +4,10 @@
 
 EditorApp = AcidApp:extend("EditorApp")
 
+function EditorApp:has_unsaved()
+  return self.buf ~= nil and self.buf:modified()
+end
+
 -- Mixin: copy every function field of the module onto the
 -- class. Constants stay on the module and are read from there.
 local function mixin(cls, mod)

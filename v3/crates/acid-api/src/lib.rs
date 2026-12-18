@@ -252,6 +252,9 @@ pub trait AcidApi: Send + Sync {
     fn set_dev_mode(&self, _on: bool) -> bool { false }
     /// Send the caller's window to the back.
     fn send_self_to_back(&self);
+    /// Tells the system the app has unsaved work (or no longer has): while
+    /// set, the window's close dot needs a second press.
+    fn set_unsaved(&self, _unsaved: bool) {}
     /// Add a launcher entry; empty `libs` means none.
     fn launcher_register(&self, path: &str, name: &str, w: i32, h: i32, multi: bool, libs: &str) -> bool;
     /// Number of launcher entries.
@@ -852,6 +855,10 @@ impl AcidApi for KernelApi {
 
     fn send_self_to_back(&self) {
         self.ctx.kernel.send_to_back(self.ctx.task)
+    }
+
+    fn set_unsaved(&self, unsaved: bool) {
+        self.ctx.kernel.set_unsaved(self.ctx.task, unsaved)
     }
 
     fn launcher_register(&self, path: &str, name: &str, w: i32, h: i32, multi: bool, libs: &str) -> bool {

@@ -6,6 +6,10 @@
 -- so edits are heard while it plays. See docs/manual-v3/11-music.md.
 
 TrackerApp = AcidApp:extend("TrackerApp")
+
+function TrackerApp:has_unsaved()
+  return self.E ~= nil and self.E.dirty
+end
 TrackerApp.BG = 0x050607         -- THEME_BG
 TrackerApp.PANEL = 0x0B1712      -- THEME_PANEL
 TrackerApp.TEXT = 0xD4E6DB       -- THEME_TEXT

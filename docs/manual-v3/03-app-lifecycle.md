@@ -466,7 +466,10 @@ end
 
 The loop can also end in two other ways: the close button in the title bar,
 or the system shutting your app down. Both of those arrive as the `"close"`
-event, not through `quit`.
+event, not through `quit`, and by then the window is already gone. If your
+app has unsaved work, call
+[`acid_set_unsaved(true)`](09-api-reference.md#acid_set_unsaved): the close
+button then needs a second press.
 
 > `quit` only sets `self.running`. `AcidGame` runs its own loop with its own
 > flag and ignores that field on purpose, so **`quit` does nothing in a

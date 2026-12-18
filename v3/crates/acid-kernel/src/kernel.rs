@@ -17,7 +17,7 @@ use acid_platform::sync::Mutex;
 
 use crate::TaskId;
 use crate::event::EventQueue;
-use crate::layout::{CART_WINDOW_MAX, DESKTOP_STRIP_H, RESIZE_GRIP, RESIZE_MIN_H, RESIZE_MIN_W, Screen, TITLE_BAR_H, window_size_ok};
+use crate::layout::{CART_WINDOW_MAX, CLOSE_BTN_MARGIN, CLOSE_BTN_R, DESKTOP_STRIP_H, RESIZE_GRIP, RESIZE_MIN_H, RESIZE_MIN_W, Screen, TITLE_BAR_H, window_size_ok};
 use crate::router::{self, KernelState};
 use crate::theme::{ACID_OVERLAY_KEY, THEME_BG, THEME_CART, THEME_HARD, THEME_VIOLET};
 use crate::window::Window;
@@ -213,6 +213,20 @@ fn cart_border(fb: &mut Canvas, x: i32, y: i32, w: i32, h: i32) {
     for (cx, cy) in [(x + 1, y + 1), (x + w - 2, y + 1), (x + 1, y + h - 2), (x + w - 2, y + h - 2)] {
         fb.fill_rect(cx, cy, 1, 1, THEME_CART);
     }
+}
+
+/// Over the title bar of a window whose close dot is waiting for a second
+/// press, leaving the dot itself showing. The system draws it, so an app
+/// can't hide it or fake it on another app's window.
+fn unsaved_warning(fb: &mut Canvas, x: i32, y: i32, w: i32) {
+    let bar_w = w - CLOSE_BTN_MARGIN - CLOSE_BTN_R - 3;
+    if bar_w <= 2 {
+        return;
+    }
+    fb.fill_rect(x + 1, y + 1, bar_w - 1, TITLE_BAR_H - 2, THEME_VIOLET);
+    let fits = ((bar_w - 4) / acid_gfx::font::CHAR_W).max(0) as usize;
+    let text = if fits >= 20 { "UNSAVED: CLOSE AGAIN" } else { "UNSAVED" };
+    fb.draw_text(x + 4, y + 4, &text[..text.len().min(fits)], THEME_BG, THEME_VIOLET);
 }
 
 impl Kernel {
@@ -451,6 +465,11 @@ impl Kernel {
         self.platform().restart()
     }
 
+    /// The app has unsaved work (or no longer has): see `router::set_unsaved`.
+    pub fn set_unsaved(&self, task: TaskId, unsaved: bool) {
+        router::set_unsaved(&mut self.state.lock(), task, unsaved, &self.dirty);
+    }
+
     pub fn close_window(&self, task: TaskId) {
         router::close_window(&mut self.state.lock(), task, &self.dirty);
     }
@@ -475,10 +494,16 @@ impl Kernel {
     /// window list is copied out under the kernel lock and the canvases
     /// are blitted after it is released.
     pub fn composite_frame(&self) {
-        type Layer = (Arc<Mutex<Canvas>>, i32, i32, bool, i32, i32, bool);
+        type Layer = (Arc<Mutex<Canvas>>, i32, i32, bool, i32, i32, bool, bool);
         let (layers, outline): (Vec<Layer>, _) = {
             let st = self.state.lock();
-            let layers = st.windows.in_z_order().iter().map(|w| (w.canvas.clone(), w.x, w.y, w.resizable, w.w, w.h, w.cart)).collect();
+            let armed = st.router.close_armed();
+            let layers = st
+                .windows
+                .in_z_order()
+                .iter()
+                .map(|w| (w.canvas.clone(), w.x, w.y, w.resizable, w.w, w.h, w.cart, armed == Some(w.task)))
+                .collect();
             (layers, st.resize_outline())
         };
         let mut fb = self.framebuffer.lock();
@@ -487,8 +512,11 @@ impl Kernel {
         } else {
             fb.fill_rect(0, 0, self.screen.w, self.screen.h, THEME_BG);
         }
-        for (canvas, x, y, resizable, w, h, cart) in layers {
+        for (canvas, x, y, resizable, w, h, cart, armed) in layers {
             fb.blit(&canvas.lock(), x, y);
+            if armed {
+                unsaved_warning(&mut fb, x, y, w);
+            }
             if cart {
                 cart_border(&mut fb, x, y, w, h);
             }
@@ -828,6 +856,25 @@ mod tests {
         k.composite_frame();
         let frame = p.display.last_frame().unwrap();
         assert_eq!(frame[(30 * 640 + 110) as usize], rgb565(THEME_HARD), "no cart border");
+    }
+
+    #[test]
+    fn an_armed_close_dot_shows_the_unsaved_warning() {
+        let (p, k, rx) = setup();
+        k.spawn_app(SpawnRequest { script_path: "v3/apps/about.lua".into(), x: 100, y: 30, w: 200, h: 100, closable: true, arg: None, libs: None, force_cart: false }).unwrap();
+        let app = recv(&rx);
+        app.canvas.lock().fill_rect(0, 0, 200, 100, THEME_HARD);
+        k.set_unsaved(app.task, true);
+        let press = |pressed| k.with_state(|st| router::poll(st, None, acid_platform::TouchState { x: 292, y: 38, pressed }, &k.dirty));
+        press(true);
+        press(false);
+        k.composite_frame();
+        let frame = p.display.last_frame().unwrap();
+        let at = |x: i32, y: i32| frame[(y * 640 + x) as usize];
+        assert_eq!(at(102, 32), rgb565(THEME_VIOLET), "the title bar turns violet");
+        assert_eq!(at(292, 38), rgb565(THEME_HARD), "but the close dot still shows");
+        assert_eq!(at(150, 80), rgb565(THEME_HARD), "and the window body is the app's");
+        assert_eq!(k.with_state(|st| st.windows.count()), 1, "nothing closed yet");
     }
 
     #[test]

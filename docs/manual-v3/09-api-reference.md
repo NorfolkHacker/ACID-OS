@@ -54,7 +54,7 @@ limits or errors, then what a cart gets (if that differs).
 
 **Songs and sounds** — [`acid_sound_load`](#acid_sound_load) · [`acid_sound_load_file`](#acid_sound_load_file) · [`acid_sound_play`](#acid_sound_play) · [`acid_sound_stop`](#acid_sound_stop) · [`acid_sound_free`](#acid_sound_free) · [`acid_song_load`](#acid_song_load) · [`acid_song_parse`](#acid_song_parse) · [`acid_song_update`](#acid_song_update) · [`acid_song_free`](#acid_song_free) · [`acid_song_play`](#acid_song_play) · [`acid_song_stop`](#acid_song_stop) · [`acid_song_position`](#acid_song_position) · [`acid_song_mute`](#acid_song_mute) · [`acid_song_preview`](#acid_song_preview) · [`acid_song_text`](#acid_song_text)
 
-**Windows** — [`acid_window_max`](#acid_window_max) · [`acid_screen_size`](#acid_screen_size) · [`acid_window_size`](#acid_window_size) · [`acid_font_size`](#acid_font_size) · [`acid_get_font_scale`](#acid_get_font_scale) · [`acid_set_font_scale`](#acid_set_font_scale) · [`acid_window_info`](#acid_window_info) · [`acid_activate_window`](#acid_activate_window) · [`acid_close_window`](#acid_close_window) · [`acid_send_self_to_back`](#acid_send_self_to_back) · [`acid_am_i_focused`](#acid_am_i_focused)
+**Windows** — [`acid_window_max`](#acid_window_max) · [`acid_screen_size`](#acid_screen_size) · [`acid_window_size`](#acid_window_size) · [`acid_font_size`](#acid_font_size) · [`acid_get_font_scale`](#acid_get_font_scale) · [`acid_set_font_scale`](#acid_set_font_scale) · [`acid_window_info`](#acid_window_info) · [`acid_activate_window`](#acid_activate_window) · [`acid_close_window`](#acid_close_window) · [`acid_send_self_to_back`](#acid_send_self_to_back) · [`acid_set_unsaved`](#acid_set_unsaved) · [`acid_am_i_focused`](#acid_am_i_focused)
 
 **Launching** — [`acid_launcher_register`](#acid_launcher_register) · [`acid_launcher_count`](#acid_launcher_count) · [`acid_launcher_name`](#acid_launcher_name) · [`acid_launcher_path`](#acid_launcher_path) · [`acid_launcher_spawn`](#acid_launcher_spawn) · [`acid_spawn_app`](#acid_spawn_app) · [`acid_launch_arg`](#acid_launch_arg)
 
@@ -904,6 +904,19 @@ bell-like effect. A negative `partner` clears the pairing, and a partner above
 Commodore 64's sound chip), whose ring modulator is wired into the triangle
 wave. The partner only lends its oscillator phase, so it doesn't need to be
 playing a note.
+
+### `acid_set_unsaved`
+
+```lua snippet
+acid_set_unsaved(true)    -- after an edit
+acid_set_unsaved(false)   -- after saving
+```
+
+Tells the system your app has unsaved work. While it's set, the first press
+on your window's close dot doesn't close it: the system turns the title bar
+violet and shows "UNSAVED: CLOSE AGAIN". A second press within about three
+seconds closes the window anyway, so this can't stop the user leaving. Any
+other press, or `acid_set_unsaved(false)`, calls the warning off.
 
 ### `acid_set_volume`
 

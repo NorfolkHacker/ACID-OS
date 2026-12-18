@@ -22,12 +22,20 @@ G:on_create()
 eq(G.buf:lines(), { "local x = 1", "return x" }, "the launch argument's file opens")
 eq(G.hl_on, true, "highlighting is on for a .lua file")
 
+group("unsaved: the close dot asks twice")
+G:sync_unsaved()
+eq(UNSAVED, false, "a freshly opened file has nothing to lose")
+
 group("save")
 type_text("-- hi")
+G:sync_unsaved()
+eq(UNSAVED, true, "an edit tells the system there is unsaved work")
 CALLS = {}
 esc("s")
 local tmp = "v3/fsroot/Home/a.lua.editor-save-tmp"
 eq(CALLS, { { "write", tmp }, { "rename", tmp, "v3/fsroot/Home/a.lua" } }, "save writes a temp file, then renames it over the file")
+G:sync_unsaved()
+eq(UNSAVED, false, "and saving clears it")
 eq(FS["v3/fsroot/Home/a.lua"], "-- hilocal x = 1\nreturn x\n", "the saved text ends with a newline")
 eq(G.message, "saved", "and reports saved")
 eq(G.buf:modified(), false, "saving clears the modified flag")

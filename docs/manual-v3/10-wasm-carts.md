@@ -717,6 +717,7 @@ Here is every import in the module `"acid"`, for ABI version 1, in order.
 | `activate_window` | index | a cart may raise only its own window | [`acid_activate_window`](09-api-reference.md#acid_activate_window) |
 | `close_window` | index → i32 (0/1) | **−4 for a cart**, so always −4 for a WASM cart | [`acid_close_window`](09-api-reference.md#acid_close_window) |
 | `send_self_to_back` | → | | [`acid_send_self_to_back`](09-api-reference.md#acid_send_self_to_back) |
+| `set_unsaved` | unsaved (0/1) | | [`acid_set_unsaved`](09-api-reference.md#acid_set_unsaved) |
 | `launcher_register` | path_ptr, path_len, name_ptr, name_len, w, h, multi, libs_ptr, libs_len → i32 (0/1) | always 0 for a cart | [`acid_launcher_register`](09-api-reference.md#acid_launcher_register) |
 | `launcher_count` | → i32 | | [`acid_launcher_count`](09-api-reference.md#acid_launcher_count) |
 | `launcher_path` | index, buf, cap → len \| −1 | | [`acid_launcher_path`](09-api-reference.md#acid_launcher_path) |

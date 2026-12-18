@@ -740,6 +740,8 @@ fn register_api(lua: &Lua, api: Arc<dyn AcidApi>, last_poll: Arc<AtomicU64>, clo
     let a = api.clone();
     g.set("acid_send_self_to_back", lua.create_function(move |_, ()| { a.send_self_to_back(); Ok(()) })?)?;
     let a = api.clone();
+    g.set("acid_set_unsaved", lua.create_function(move |_, unsaved: bool| { a.set_unsaved(unsaved); Ok(()) })?)?;
+    let a = api.clone();
     g.set("acid_launcher_register", lua.create_function(
         move |_, (path, name, w, h, multi, libs): (mlua::String, mlua::String, i32, i32, bool, Option<mlua::String>)| {
             Ok(a.launcher_register(&path.to_string_lossy(), &name.to_string_lossy(), w, h, multi, &opt_str(libs)))

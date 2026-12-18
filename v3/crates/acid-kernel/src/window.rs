@@ -36,6 +36,8 @@ pub struct Window {
     /// Smallest size a resize may give it (see `router::resize_clamp`).
     pub min_w: i32,
     pub min_h: i32,
+    /// The app has unsaved work: its close dot asks for a second press.
+    pub unsaved: bool,
 }
 
 impl Window {
@@ -51,7 +53,7 @@ impl Window {
         h: i32,
         closable: bool,
     ) -> Self {
-        Self { task, queue, canvas, app_name, x, y, w, h, z: 0, closable, cart: false, font_scale: 1, resizable: false, min_w: 0, min_h: 0 }
+        Self { task, queue, canvas, app_name, x, y, w, h, z: 0, closable, cart: false, font_scale: 1, resizable: false, min_w: 0, min_h: 0, unsaved: false }
     }
 
     fn contains(&self, x: i32, y: i32) -> bool {

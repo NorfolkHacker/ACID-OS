@@ -7,7 +7,7 @@ extern crate alloc;
 
 use alloc::{vec, vec::Vec};
 
-mod font;
+pub mod font;
 mod font_data;
 mod raster;
 mod sin_table;

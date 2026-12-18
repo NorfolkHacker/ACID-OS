@@ -167,6 +167,7 @@ impl AcidApi for FakeApi {
     fn activate_window(&self, i: i64) { self.log(format!("activate {i}")) }
     fn close_window(&self, i: i64) -> bool { self.log(format!("close {i}")); i == 1 }
     fn send_self_to_back(&self) { self.log("to_back".into()) }
+    fn set_unsaved(&self, unsaved: bool) { self.log(format!("unsaved {unsaved}")) }
     fn launcher_register(&self, path: &str, name: &str, w: i32, h: i32, multi: bool, libs: &str) -> bool {
         self.log(format!("register {path} {name} {w} {h} {multi} [{libs}]"));
         true
@@ -226,6 +227,27 @@ fn run_loop_dispatches_each_event_kind() {
     "#);
     assert_eq!(api.texts(), ["create", "redraw", "touch 1 2 true", "key 65 true", "idle", "redraw", "destroy"]);
     assert!(api.calls().contains(&"notify".to_string()), "moved -> redraw + notify");
+}
+
+#[test]
+fn run_loop_reports_unsaved_work_when_it_changes() {
+    let api = FakeApi::with_events(vec![
+        Some(PolledEvent::Key { code: 65, pressed: true }),
+        Some(PolledEvent::Key { code: 66, pressed: true }),
+        Some(PolledEvent::Key { code: 83, pressed: true }),
+        None,
+        Some(PolledEvent::Close),
+    ]);
+    let lua = state(api.clone());
+    run(&lua, r#"
+        local T = AcidApp:extend("TApp")
+        function T:redraw() end
+        function T:on_key(c) self.dirty = (c ~= 83) end
+        function T:has_unsaved() return self.dirty end
+        T:new():start()
+    "#);
+    let told: Vec<String> = api.calls().into_iter().filter(|c| c.starts_with("unsaved")).collect();
+    assert_eq!(told, ["unsaved true", "unsaved false"], "only changes are sent: two edits, then a save");
 }
 
 #[test]

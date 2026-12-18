@@ -53,6 +53,21 @@ pub struct RouterState {
     /// Keys down and the window each press went to: its release goes there
     /// too, even if focus moved while the key was held.
     key_owners: Vec<(i32, TaskId)>,
+    /// Counts polls (one per ~16 ms tick): the clock for `close_armed`.
+    tick: u64,
+    /// A window with unsaved work whose close dot was pressed once, and
+    /// the tick it was pressed on. A second press closes it.
+    close_armed: Option<(TaskId, u64)>,
+}
+
+/// How long an armed close dot waits for its second press: ~3 s of ticks.
+pub const CLOSE_CONFIRM_TICKS: u64 = 190;
+
+impl RouterState {
+    /// The window whose close dot is waiting for a second press.
+    pub fn close_armed(&self) -> Option<TaskId> {
+        self.close_armed.map(|(t, _)| t)
+    }
 }
 
 /// Everything behind the one kernel lock.
@@ -194,6 +209,21 @@ pub fn forget_task(st: &mut KernelState, task: TaskId) {
     if r.resize.is_some_and(|g| g.task == task) {
         r.resize = None;
     }
+    if r.close_armed() == Some(task) {
+        r.close_armed = None;
+    }
+}
+
+/// Marks a window as having unsaved work, or not. Clearing it calls off an
+/// armed close dot, since there is nothing left to lose.
+pub fn set_unsaved(st: &mut KernelState, task: TaskId, unsaved: bool, dirty: &AtomicBool) {
+    if let Some(w) = st.windows.by_task_mut(task) {
+        w.unsaved = unsaved;
+    }
+    if !unsaved && st.router.close_armed() == Some(task) {
+        st.router.close_armed = None;
+        mark(dirty);
+    }
 }
 
 /// A press goes to the focused window (none focused: dropped); a release
@@ -221,6 +251,11 @@ pub fn poll(st: &mut KernelState, key: Option<KeyEvent>, touch: TouchState, dirt
     }
 
     let TouchState { x, y, pressed } = touch;
+    st.router.tick += 1;
+    if st.router.close_armed.is_some_and(|(_, at)| st.router.tick - at >= CLOSE_CONFIRM_TICKS) {
+        st.router.close_armed = None;
+        mark(dirty);
+    }
     if pressed {
         st.router.last_x = x;
         st.router.last_y = y;
@@ -228,6 +263,12 @@ pub fn poll(st: &mut KernelState, key: Option<KeyEvent>, touch: TouchState, dirt
     let fresh_press = pressed && !st.router.was_pressed;
     let fresh_release = !pressed && st.router.was_pressed;
     st.router.was_pressed = pressed;
+    // Any press calls off an armed close dot; a press on that same dot
+    // finds it in `armed` below and closes the window.
+    let armed = if fresh_press { st.router.close_armed.take() } else { None };
+    if armed.is_some() {
+        mark(dirty);
+    }
     let (last_x, last_y) = (st.router.last_x, st.router.last_y);
 
     // A gesture that started in a window keeps going to that window even over the strip (touch_task check); otherwise the strip always belongs to the desktop.
@@ -298,6 +339,14 @@ pub fn poll(st: &mut KernelState, key: Option<KeyEvent>, touch: TouchState, dirt
                 let dy = rel_y - TITLE_BAR_H / 2;
                 let hit_r = CLOSE_BTN_R + 3; // a little forgiveness for touch
                 if dx * dx + dy * dy <= hit_r * hit_r {
+                    // Unsaved work: the first press only warns. However the
+                    // app sets the flag, a second press always closes.
+                    let unsaved = st.windows.by_task(task).is_some_and(|w| w.unsaved);
+                    if unsaved && armed.map(|(t, _)| t) != Some(task) {
+                        st.router.close_armed = Some((task, st.router.tick));
+                        mark(dirty);
+                        return;
+                    }
                     close_window(st, task, dirty);
                     return;
                 }
@@ -667,6 +716,48 @@ mod tests {
         assert_eq!(drain(&qa), [Event::Close]);
         assert_eq!(st.windows.count(), 0);
         assert_eq!(st.router.focus, None);
+    }
+
+    /// Press, then release, on the close dot of the window at (100, 100).
+    fn tap_close(st: &mut KernelState, d: &AtomicBool) {
+        poll(st, None, touch(292, 108, true), d);
+        poll(st, None, touch(292, 108, false), d);
+    }
+
+    #[test]
+    fn unsaved_work_takes_a_second_press_to_close() {
+        let mut st = KernelState::new();
+        let d = AtomicBool::new(false);
+        let qa = add(&mut st, 1, 100, 100, 200, 150, true);
+        set_unsaved(&mut st, TaskId(1), true, &d);
+        tap_close(&mut st, &d);
+        assert_eq!(st.windows.count(), 1, "the first press only warns");
+        assert_eq!(st.router.close_armed(), Some(TaskId(1)));
+        tap_close(&mut st, &d);
+        assert_eq!(drain(&qa), [Event::Close], "the second closes, whatever the app says");
+        assert_eq!(st.router.close_armed(), None);
+    }
+
+    #[test]
+    fn an_armed_close_is_called_off_by_waiting_another_press_or_saving() {
+        let mut st = KernelState::new();
+        let d = AtomicBool::new(false);
+        add(&mut st, 1, 100, 100, 200, 150, true);
+        set_unsaved(&mut st, TaskId(1), true, &d);
+        tap_close(&mut st, &d);
+        for _ in 0..CLOSE_CONFIRM_TICKS {
+            poll(&mut st, None, touch(292, 108, false), &d);
+        }
+        assert_eq!(st.router.close_armed(), None, "it times out");
+        tap_close(&mut st, &d);
+        poll(&mut st, None, touch(150, 200, true), &d);
+        poll(&mut st, None, touch(150, 200, false), &d);
+        assert_eq!(st.router.close_armed(), None, "a press elsewhere calls it off");
+        tap_close(&mut st, &d);
+        set_unsaved(&mut st, TaskId(1), false, &d);
+        assert_eq!(st.router.close_armed(), None, "so does saving");
+        tap_close(&mut st, &d);
+        assert_eq!(st.windows.count(), 0, "and with nothing unsaved one press closes");
     }
 
     #[test]

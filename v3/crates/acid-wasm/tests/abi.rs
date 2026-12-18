@@ -109,6 +109,7 @@ impl AcidApi for Rec {
     fn activate_window(&self, i: i64) { self.log(format!("activate {i}")) }
     fn close_window(&self, i: i64) -> bool { self.log(format!("close {i}")); false }
     fn send_self_to_back(&self) { self.log("to_back".into()) }
+    fn set_unsaved(&self, unsaved: bool) { self.log(format!("unsaved {unsaved}")) }
     fn launcher_register(&self, path: &str, name: &str, w: i32, h: i32, multi: bool, libs: &str) -> bool {
         self.log(format!("register {path} {name} {w} {h} {multi} [{libs}]"));
         false
@@ -785,13 +786,15 @@ fn window_info_record_and_missing_slot() {
   (import "acid" "window_info" (func $wi (param i32 i32 i32) (result i32)))
   (import "acid" "activate_window" (func $aw (param i32)))
   (import "acid" "close_window" (func $cw (param i32) (result i32)))
-  (import "acid" "send_self_to_back" (func $stb))"#;
+  (import "acid" "send_self_to_back" (func $stb))
+  (import "acid" "set_unsaved" (func $su (param i32)))"#;
     let body = "(local i32) i32.const 1 i32.const 256 i32.const 64 call $wi local.set 0 \
         i32.const 256 local.get 0 call $txt \
         local.get 0 call $say \
         i32.const 2 i32.const 256 i32.const 64 call $wi call $say \
         i32.const -1 i32.const 256 i32.const 64 call $wi call $say \
-        i32.const 3 call $aw i32.const 4 call $cw call $say call $stb";
+        i32.const 3 call $aw i32.const 4 call $cw call $say call $stb \
+        i32.const 1 call $su i32.const 0 call $su";
     let log = run_api(imports, "", body);
     assert_eq!(
         log,
@@ -803,6 +806,8 @@ fn window_info_record_and_missing_slot() {
             "activate 3",
             said(-4),
             "to_back",
+            "unsaved true",
+            "unsaved false",
         ]
     );
 }
@@ -1104,8 +1109,8 @@ fn font_and_window_size_imports() {
 fn import_names_match_the_linker() {
     use std::collections::BTreeSet;
     use acid_wasm::IMPORT_NAMES;
-    assert_eq!(IMPORT_NAMES.len(), 70);
-    assert_eq!(IMPORT_NAMES.iter().collect::<BTreeSet<_>>().len(), 70, "duplicate import name");
+    assert_eq!(IMPORT_NAMES.len(), 71);
+    assert_eq!(IMPORT_NAMES.iter().collect::<BTreeSet<_>>().len(), 71, "duplicate import name");
     // wasmi's Linker cannot list or `get` host functions, so probe each name:
     // import it with a signature no real import has. A defined name fails on
     // the signature; an undefined one fails on the missing definition.

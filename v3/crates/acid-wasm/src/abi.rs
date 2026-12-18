@@ -450,6 +450,7 @@ pub(crate) fn link(linker: &mut Linker<Host>) -> Result<(), LinkerError> {
         if api.is_cart() { -4 } else { i32::from(api.close_window(i64::from(index))) }
     })) })?;
     linker.func_wrap(MODULE, "send_self_to_back", |c: Caller<'_, Host>| { guarded(move || Ok(c.data().api.send_self_to_back())) })?;
+    linker.func_wrap(MODULE, "set_unsaved", |c: Caller<'_, Host>, unsaved: i32| { guarded(move || Ok(c.data().api.set_unsaved(unsaved != 0))) })?;
 
     // Launcher: a WASM cart is cart-level, so the api answers register with
     // false (§14.2); the call is still bound so the table mirrors Lua's.

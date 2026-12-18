@@ -4,6 +4,10 @@
 -- every rectangle in SpriteLayout.
 
 SpritePaintApp = AcidApp:extend("SpritePaintApp")
+
+function SpritePaintApp:has_unsaved()
+  return self.doc ~= nil and self.doc.dirty
+end
 SpritePaintApp.HOME = "v3/fsroot/Home"
 SpritePaintApp.NAME_MAX = 24
 SpritePaintApp.FPS_STEPS = { 2, 4, 6, 8, 12, 15, 20, 30 }

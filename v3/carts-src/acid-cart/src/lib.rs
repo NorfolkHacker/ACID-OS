@@ -69,6 +69,7 @@ pub mod sys {
         pub fn activate_window(index: i32);
         pub fn close_window(index: i32) -> i32;
         pub fn send_self_to_back();
+        pub fn set_unsaved(unsaved: i32);
 
         pub fn launcher_register(
             path_ptr: *const u8,
@@ -405,6 +406,12 @@ pub fn close_window(index: i32) -> bool {
 
 pub fn send_self_to_back() {
     unsafe { sys::send_self_to_back() }
+}
+
+/// While true, your window's close dot needs a second press, so the user
+/// doesn't lose unsaved work by accident. Set it false again after saving.
+pub fn set_unsaved(unsaved: bool) {
+    unsafe { sys::set_unsaved(unsaved as i32) }
 }
 
 // ---- Launcher ---------------------------------------------------------------

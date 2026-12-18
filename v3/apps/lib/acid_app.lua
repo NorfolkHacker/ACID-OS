@@ -75,6 +75,18 @@ function AcidApp:poll_timeout_ms()
   return 200
 end
 
+-- An app with work to lose defines has_unsaved(). After every event the
+-- loop tells the system when the answer changes, and while it's true the
+-- close dot needs a second press (acid_set_unsaved).
+function AcidApp:sync_unsaved()
+  if not self.has_unsaved then return end
+  local unsaved = self:has_unsaved() and true or false
+  if unsaved ~= self.unsaved_told then
+    self.unsaved_told = unsaved
+    acid_set_unsaved(unsaved)
+  end
+end
+
 function AcidApp:start()
   self:on_create()
   self:redraw()
@@ -99,6 +111,7 @@ function AcidApp:start()
     else
       self:on_idle()
     end
+    self:sync_unsaved()
   end
   self:on_destroy()
 end

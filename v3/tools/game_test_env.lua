@@ -206,6 +206,7 @@ end
 function acid_activate_window(i) push(CALLS, { "activate", i }) end
 function acid_close_window(i) push(CALLS, { "close", i }); return true end
 function acid_send_self_to_back() push(CALLS, { "to_back" }) end
+function acid_set_unsaved(unsaved) UNSAVED = unsaved end
 function acid_repaint_region(x, y, w, h) push(CALLS, { "repaint", x, y, w, h }) end
 function acid_launcher_register(path, name, w, h, multi, libs)
   -- The real binding takes i32s, and mlua raises on an out-of-range
@@ -370,6 +371,15 @@ function AcidApp:canonical_app_path(path)
   return AcidApp.CANONICAL_APP_PREFIX .. path:sub(#prefix + 1)
 end
 function AcidApp:quit() self.running = false end
+-- A copy of lib/acid_app.lua's, so apps' tests can drive it.
+function AcidApp:sync_unsaved()
+  if not self.has_unsaved then return end
+  local unsaved = self:has_unsaved() and true or false
+  if unsaved ~= self.unsaved_told then
+    self.unsaved_told = unsaved
+    acid_set_unsaved(unsaved)
+  end
+end
 function AcidApp:start()
   self:on_create()
   GAME = self

@@ -88,6 +88,7 @@ pub const IMPORT_NAMES: &[&str] = &[
     "activate_window",
     "close_window",
     "send_self_to_back",
+    "set_unsaved",
     "launcher_register",
     "launcher_count",
     "launcher_path",
